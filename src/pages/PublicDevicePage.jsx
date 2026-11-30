@@ -1,63 +1,33 @@
-import { useEffect, useState } from 'react'
+import { useCallback } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import { ArrowLeft, MapPin } from 'lucide-react'
 
 import { PublicHeader } from '@/components/PublicHeader'
-import { HistoryChart } from '@/components/HistoryChart'
-import { DeviceFacts } from '@/components/DeviceFacts'
+import { HistoryPanel } from '@/components/HistoryPanel'
 import { MonitorReadings } from '@/components/readings'
 import { EmptyState, ErrorState, LoadingState } from '@/components/states'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { useRequest } from '@/hooks/useRequest'
 import { getPublicDevice, getPublicDeviceCurrent, getPublicDeviceHistorical } from '@/lib/api'
-import { lastCheckedIn } from '@/lib/format'
-import { hasRecentReadings } from '@/lib/readings'
 import { errorKind } from '@/lib/errors'
 
 export function PublicDevicePage() {
   const { id } = useParams()
-  const [device, setDevice] = useState(null)
-  const [current, setCurrent] = useState(null)
-  const [points, setPoints] = useState([])
-  const [deviceState, setDeviceState] = useState('loading') // 'loading' | 'ready' | 'missing' | 'error'
-  const [readingState, setReadingState] = useState('loading') // 'loading' | 'ready' | 'nodata' | 'error'
-  // Bumping this fetches everything again after a failure.
-  const [reloadKey, setReloadKey] = useState(0)
-  const retry = () => setReloadKey((key) => key + 1)
+  const device = useRequest(useCallback(() => getPublicDevice(id), [id]))
+  const current = useRequest(useCallback(() => getPublicDeviceCurrent(id), [id]))
+  const loadHistory = useCallback((timeline) => getPublicDeviceHistorical(id, timeline), [id])
 
-  useEffect(() => {
-    let active = true
-    setDeviceState('loading')
-    setReadingState('loading')
-    getPublicDevice(id)
-      .then((data) => {
-        if (active) {
-          setDevice(data)
-          setDeviceState('ready')
-        }
-      })
-      .catch((error) => {
-        // Only a not-found answer means the sensor is gone or private. A
-        // dropped connection or a server error is worth another try.
-        if (active) setDeviceState(errorKind(error) === 'not-found' ? 'missing' : 'error')
-      })
-    Promise.all([getPublicDeviceCurrent(id), getPublicDeviceHistorical(id, 'daily')])
-      .then(([now, history]) => {
-        if (active) {
-          setCurrent(now)
-          setPoints(history)
-          setReadingState('ready')
-        }
-      })
-      .catch((error) => {
-        if (!active) return
-        const kind = errorKind(error)
-        if (kind === 'not-found') setDeviceState('missing')
-        else setReadingState(kind === 'no-readings' ? 'nodata' : 'error')
-      })
-    return () => {
-      active = false
-    }
-  }, [id, reloadKey])
+  // Only a not-found answer means the sensor is gone or private. A dropped
+  // connection or a server error is worth another try.
+  const currentKind = current.state === 'error' ? errorKind(current.error) : null
+  const missing =
+    (device.state === 'error' && errorKind(device.error) === 'not-found') ||
+    currentKind === 'not-found'
+  const deviceState = missing ? 'missing' : device.state
+  const retry = () => {
+    device.retry()
+    current.retry()
+  }
 
   return (
     <div className="min-h-screen bg-background surface-glow">
@@ -90,67 +60,46 @@ export function PublicDevicePage() {
             </EmptyState>
           </div>
         )}
-        {deviceState === 'ready' && device && (
+        {deviceState === 'ready' && (
           <>
             <header className="mt-4">
-              <h1 className="text-3xl font-semibold tracking-tight">{device.name}</h1>
+              <h1 className="text-3xl font-semibold tracking-tight">{device.data.name}</h1>
               <p className="mt-1 text-muted-foreground">
-                {device.is_outdoor ? 'Outdoor' : 'Indoor'} community sensor
+                {device.data.is_outdoor ? 'Outdoor' : 'Indoor'} community sensor
               </p>
             </header>
             <main className="mt-8 space-y-6">
-              {readingState === 'loading' && (
-                <div className="p-5 surface-raised">
-                  <LoadingState
-                    label="Loading readings"
-                    lines={4}
-                  />
-                </div>
-              )}
-              {readingState === 'nodata' && (
-                <div className="surface-raised">
-                  <EmptyState title="No readings shared yet">
-                    This sensor hasn’t shared a reading. Check back soon.
-                  </EmptyState>
-                </div>
-              )}
-              {readingState === 'error' && (
-                <div className="surface-raised">
-                  <ErrorState
-                    title="Couldn’t load the readings"
-                    onRetry={retry}
-                  />
-                </div>
-              )}
-              {readingState === 'ready' && current && (
-                <>
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Current</CardTitle>
-                      <CardDescription>Averages over the last hour</CardDescription>
-                    </CardHeader>
-                    <CardContent>
-                      {hasRecentReadings(current) ? (
-                        <MonitorReadings
-                          current={current}
-                          placement={device}
-                        />
-                      ) : (
-                        <div className="space-y-2">
-                          <EmptyState
-                            title="No readings in the last hour"
-                            className="py-10"
-                          >
-                            This sensor {lastCheckedIn(current.last_seen)}. Once it’s back online,
-                            its readings show up here.
-                          </EmptyState>
-                          <DeviceFacts
-                            current={current}
-                            placement={device}
-                          />
-                        </div>
-                      )}
-                      {current.location && (
+              <Card>
+                <CardHeader>
+                  <CardTitle>Current</CardTitle>
+                  <CardDescription>Averages over the last hour</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  {current.state === 'loading' && (
+                    <MonitorReadings
+                      loading
+                      placement={device.data}
+                    />
+                  )}
+                  {currentKind === 'no-readings' && (
+                    <EmptyState title="No readings shared yet">
+                      This sensor hasn’t shared a reading. Check back soon.
+                    </EmptyState>
+                  )}
+                  {currentKind === 'unavailable' && (
+                    <ErrorState
+                      compact
+                      title="Couldn’t load the readings"
+                      onRetry={current.retry}
+                    />
+                  )}
+                  {current.state === 'ready' && (
+                    <>
+                      <MonitorReadings
+                        current={current.data}
+                        placement={device.data}
+                      />
+                      {current.data.location && (
                         <Link
                           to={`/map?device=${id}`}
                           className="mt-5 inline-flex items-center gap-1 text-sm font-medium text-primary underline-offset-4 hover:underline"
@@ -158,29 +107,14 @@ export function PublicDevicePage() {
                           <MapPin className="size-4" /> See it on the map
                         </Link>
                       )}
-                    </CardContent>
-                  </Card>
-                  <Card>
-                    <CardHeader>
-                      <CardTitle>Last 24 hours</CardTitle>
-                    </CardHeader>
-                    <CardContent>
-                      {points.length ? (
-                        <HistoryChart
-                          points={points}
-                          metricKey="aqi"
-                          timeline="daily"
-                        />
-                      ) : (
-                        <EmptyState
-                          illustration={false}
-                          title="Nothing recorded in the last day"
-                        />
-                      )}
-                    </CardContent>
-                  </Card>
-                </>
-              )}
+                    </>
+                  )}
+                </CardContent>
+              </Card>
+              <HistoryPanel
+                load={loadHistory}
+                controls={false}
+              />
             </main>
           </>
         )}

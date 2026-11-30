@@ -7,9 +7,3 @@
 export function hasRecentReadings(current) {
   return current != null && current.sample_count !== 0
 }
-
-// recentReadings returns the reading when it holds data, and null otherwise,
-// so components can show "--" and the unknown band instead of zeros.
-export function recentReadings(current) {
-  return hasRecentReadings(current) ? current : null
-}

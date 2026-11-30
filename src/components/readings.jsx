@@ -7,10 +7,11 @@ import {
   TemperatureIcon,
 } from '@/components/icons.g'
 import { DeviceFacts } from '@/components/DeviceFacts'
+import { EmptyState } from '@/components/states'
 import { Skeleton } from '@/components/ui/skeleton'
 import { aqiInfo } from '@/lib/aqi'
-import { formatNumber } from '@/lib/format'
-import { recentReadings } from '@/lib/readings'
+import { formatNumber, lastCheckedIn } from '@/lib/format'
+import { hasRecentReadings } from '@/lib/readings'
 import { cn } from '@/lib/utils'
 
 // The reading pieces from the visual playground (docs: Contribute > Visual
@@ -181,7 +182,9 @@ function ClimateGroup({ current, loading = false, className }) {
 // it feels over climate (2:2). The particulates card sets the height, so the
 // whole block stays compact. The monitor's facts sit underneath as bubbles.
 // Below `md` everything stacks in that order. Pass `device` on owner pages,
-// `placement` on public ones, and `loading` while the reading loads.
+// `placement` on public ones, and `loading` while the reading loads. A monitor
+// that's been quiet for over an hour sends zeros with `sample_count: 0`; that
+// shows as a quiet note above the facts instead of a row of zeros.
 export function MonitorReadings({ current, device, placement, loading = false, className }) {
   if (loading) {
     return (
@@ -219,8 +222,25 @@ export function MonitorReadings({ current, device, placement, loading = false, c
       </div>
     )
   }
-  // A quiet monitor sends zeros with `sample_count: 0`; show those as "--".
-  const reading = recentReadings(current)
+  if (!hasRecentReadings(current)) {
+    return (
+      <div className={cn('grid gap-2', className)}>
+        <EmptyState
+          title="No readings in the last hour"
+          className="py-10"
+        >
+          {placement ? 'This sensor' : 'Your monitor'} {lastCheckedIn(current?.last_seen)}. Once
+          it’s back online, its readings show up here.
+        </EmptyState>
+        <DeviceFacts
+          current={current}
+          device={device}
+          placement={placement}
+        />
+      </div>
+    )
+  }
+  const reading = current
   return (
     <div className={cn('grid gap-3', className)}>
       <div className="grid gap-3 md:grid-cols-2">
