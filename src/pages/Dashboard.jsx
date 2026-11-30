@@ -1,32 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
-
 import { AppShell } from '@/components/AppShell'
 import { DeviceCard } from '@/components/DeviceCard'
-import { EmptyState, ErrorState, LoadingState } from '@/components/states'
+import { MonitorCard } from '@/components/MonitorCard'
+import { EmptyState, ErrorState } from '@/components/states'
+import { useRequest } from '@/hooks/useRequest'
 import { useApi } from '@/lib/api'
 
 export function Dashboard() {
   const { listDevices } = useApi()
-  const [devices, setDevices] = useState([])
-  const [status, setStatus] = useState('loading')
-  const [error, setError] = useState(null)
-
-  const loadDevices = useCallback(async () => {
-    setStatus('loading')
-    setError(null)
-    try {
-      const data = await listDevices()
-      setDevices(data)
-      setStatus('ready')
-    } catch (err) {
-      setError(err.message)
-      setStatus('error')
-    }
-  }, [listDevices])
-
-  useEffect(() => {
-    loadDevices()
-  }, [loadDevices])
+  const { data: devices = [], state: status, error, retry } = useRequest(listDevices)
 
   return (
     <AppShell
@@ -35,14 +16,16 @@ export function Dashboard() {
     >
       <main className="mx-auto max-w-6xl px-4 py-8 sm:px-6 lg:px-8">
         {status === 'loading' && (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+            aria-busy="true"
+          >
+            <span className="sr-only">Loading your monitors…</span>
             {[0, 1, 2].map((key) => (
-              <div
+              <MonitorCard
                 key={key}
-                className="p-5 surface-raised"
-              >
-                <LoadingState label="Loading your monitors" />
-              </div>
+                loading
+              />
             ))}
           </div>
         )}
@@ -51,8 +34,8 @@ export function Dashboard() {
           <div className="surface-raised">
             <ErrorState
               title="Couldn’t load your monitors"
-              onRetry={loadDevices}
-              detail={error}
+              onRetry={retry}
+              detail={error?.message}
             >
               The server didn’t answer this time. It’s usually brief, so give it another try.
             </ErrorState>

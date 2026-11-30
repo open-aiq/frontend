@@ -69,7 +69,8 @@ function openLabel(name, { current, hasData, loading, unavailable }) {
 // then the AQI block with temperature and PM2.5. It draws only what it's
 // given; DeviceCard does the fetching.
 //
-// `current` is the API's current reading, or null when there's none yet. A
+// `current` is the API's current reading, or null when there's none yet. With
+// `loading` and no `device`, it's a placeholder card for a list still loading. A
 // monitor that's been quiet for an hour sends zeros with `sample_count: 0`;
 // that shows as no data, never as "0 AQI · Good".
 export function MonitorCard({
@@ -81,7 +82,7 @@ export function MonitorCard({
   className,
 }) {
   const hasData = !loading && hasRecentReadings(current)
-  const update = device.ota?.status === 'update_available'
+  const update = device?.ota?.status === 'update_available'
   const open = onOpen
     ? {
         role: 'button',
@@ -96,7 +97,7 @@ export function MonitorCard({
         'aria-label': openLabel(device.name, { current, hasData, loading, unavailable }),
       }
     : {}
-  const KindIcon = device.is_outdoor ? OutdoorIcon : IndoorIcon
+  const KindIcon = device?.is_outdoor ? OutdoorIcon : IndoorIcon
 
   return (
     <article
@@ -109,11 +110,20 @@ export function MonitorCard({
       )}
     >
       <header className="mb-4.5 flex items-center gap-2.5">
-        <KindIcon
-          className="size-5.5 text-sage"
-          title={device.is_outdoor ? 'Outdoor' : 'Indoor'}
-        />
-        <h3 className="min-w-0 flex-1 truncate font-semibold">{device.name}</h3>
+        {device ? (
+          <>
+            <KindIcon
+              className="size-5.5 text-sage"
+              title={device.is_outdoor ? 'Outdoor' : 'Indoor'}
+            />
+            <h3 className="min-w-0 flex-1 truncate font-semibold">{device.name}</h3>
+          </>
+        ) : (
+          <>
+            <Skeleton className="size-5.5 rounded-full" />
+            <Skeleton className="h-4 flex-1" />
+          </>
+        )}
         {loading ? (
           <Skeleton className="h-3.5 w-16" />
         ) : (
