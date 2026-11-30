@@ -47,7 +47,9 @@ export function PublicMapPage() {
             onClick={() => setPanelOpen((open) => !open)}
             aria-expanded={panelOpen}
           >
-            <span className="font-medium">{filtered.length} public sensors</span>
+            <span className="font-medium">
+              {filtered.length} public sensor{filtered.length === 1 ? '' : 's'}
+            </span>
             {panelOpen ? <X /> : <ChevronDown />}
           </button>
           <div className="border-b p-4">
@@ -177,6 +179,7 @@ export function PublicMapPage() {
         </aside>
         <PublicMap
           devices={filtered}
+          filtered={map.devices.length > 0}
           state={map.state}
           error={map.error}
           retry={map.retry}
