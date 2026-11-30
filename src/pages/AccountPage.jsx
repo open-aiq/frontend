@@ -40,6 +40,7 @@ import {
   signInMethodCount,
 } from '@/lib/account'
 import { useApi } from '@/lib/api'
+import { errorMessage } from '@/lib/errors'
 import { appPath } from '@/lib/paths'
 
 // The social accounts enabled in Clerk. Keep in step with the Clerk dashboard.
@@ -209,7 +210,7 @@ function SignInMethodsCard({ user }) {
       <CardContent className="space-y-8">
         {methods <= 1 && (
           <p className="rounded-lg border border-highlight/50 bg-highlight/10 p-3 text-sm text-muted-foreground">
-            You have one way to sign in, so we can’t remove it yet. Add another one first.
+            You have one way to sign in, so it can’t be removed yet. Add another one first.
           </p>
         )}
         <EmailSection
@@ -414,7 +415,7 @@ function AddEmailForm({ user, onCancel, onAdded }) {
       className="space-y-2 rounded-xl border bg-muted/30 p-3"
     >
       <Label htmlFor="account-new-email">New email address</Label>
-      <p className="text-sm text-muted-foreground">We’ll send it a code to check it’s yours.</p>
+      <p className="text-sm text-muted-foreground">You’ll get a code there to check it’s yours.</p>
       <div className="flex flex-wrap gap-2">
         <Input
           id="account-new-email"
@@ -471,7 +472,7 @@ function VerifyEmailForm({ user, email, onDone }) {
 
   async function resend() {
     const ok = await run('resend', () => email.prepareVerification({ strategy: 'email_code' }))
-    if (ok) toast.success('We sent you a new code')
+    if (ok) toast.success('New code sent')
   }
 
   return (
@@ -481,8 +482,9 @@ function VerifyEmailForm({ user, email, onDone }) {
     >
       <Label htmlFor="account-email-code">Verification code</Label>
       <p className="text-sm text-muted-foreground">
-        We sent a code to <span className="font-medium text-foreground">{email.emailAddress}</span>.
-        It can take a minute to arrive, so check your spam folder too.
+        A code is on its way to{' '}
+        <span className="font-medium text-foreground">{email.emailAddress}</span>. It can take a
+        minute to arrive, so check your spam folder too.
       </p>
       <div className="flex flex-wrap gap-2">
         <Input
@@ -996,6 +998,8 @@ function PasskeysSection({ user, methods }) {
   )
 }
 
+const ACCOUNT_DELETE_FAILED = 'Couldn’t delete your account. Give it another try in a moment.'
+
 function DangerZoneCard() {
   const { deleteAccount } = useApi()
   const { signOut } = useClerk()
@@ -1024,11 +1028,11 @@ function DangerZoneCard() {
     try {
       await deleteAccount()
     } catch (err) {
-      setError(err.message)
+      setError(errorMessage(err, ACCOUNT_DELETE_FAILED))
       setDeleting(false)
       return
     }
-    toast.success('Your account is deleted. Thanks for measuring the air with us.')
+    toast.success('Your account is deleted. Thanks for measuring the air with Open AIQ.')
     try {
       await signOut({ redirectUrl: '/' })
     } catch {
@@ -1077,7 +1081,7 @@ function DangerZoneCard() {
             </div>
             <DialogTitle>Delete your account?</DialogTitle>
             <DialogDescription>
-              This deletes everything, and we can’t undo it. Your monitors will stop uploading
+              This deletes everything, and it can’t be undone. Your monitors will stop uploading
               readings.
             </DialogDescription>
           </DialogHeader>

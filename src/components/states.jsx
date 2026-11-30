@@ -24,7 +24,7 @@ export function EmptyState({ title, children, action, illustration = true, class
 }
 
 export function ErrorState({
-  title = 'We couldn’t load this',
+  title = 'Couldn’t load this',
   children = 'It’s usually a brief hiccup. Give it another try in a moment.',
   onRetry,
   detail,

@@ -28,3 +28,14 @@ export function errorKind(err) {
   if (err?.status === 404 && !Object.values(PROBLEM).includes(err.type)) return 'not-found'
   return 'unavailable'
 }
+
+// errorMessage is the friendly sentence to show for a failed request. A
+// validation problem names what to fix, so its detail is kept; anything else
+// (a server error, a dropped connection) shows `fallback` instead of the raw
+// message.
+export function errorMessage(err, fallback) {
+  if (err?.type === PROBLEM.validation) {
+    return err.errors?.find((item) => item.detail)?.detail ?? err.detail ?? fallback
+  }
+  return fallback
+}

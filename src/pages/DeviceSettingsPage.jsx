@@ -19,6 +19,7 @@ import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { EmptyState, ErrorState, LoadingState } from '@/components/states'
 import { useApi } from '@/lib/api'
+import { errorMessage } from '@/lib/errors'
 
 export function DeviceSettingsPage() {
   const { deleteDevice, listDevices, updateDevice } = useApi()
@@ -84,7 +85,7 @@ export function DeviceSettingsPage() {
     } catch (err) {
       const violation = err.fieldError?.('body', 'name')
       if (violation) setNameError(violation.detail)
-      toast.error(err.message)
+      toast.error(errorMessage(err, 'Couldn’t save the settings. Give it another try in a moment.'))
     } finally {
       setSaving(false)
     }
@@ -100,7 +101,9 @@ export function DeviceSettingsPage() {
       toast.success(`Deleted "${device.name}"`)
       navigate('/app')
     } catch (err) {
-      toast.error(err.message)
+      toast.error(
+        errorMessage(err, 'Couldn’t delete the monitor. Give it another try in a moment.'),
+      )
       setDeleting(false)
     }
   }
@@ -112,7 +115,7 @@ export function DeviceSettingsPage() {
       toast.success('Device ID copied')
       window.setTimeout(() => setCopied(false), 2000)
     } catch {
-      toast.error('We couldn’t copy it. Select the ID and copy it by hand.')
+      toast.error('Couldn’t copy it. Select the ID and copy it by hand.')
     }
   }
 
@@ -126,12 +129,12 @@ export function DeviceSettingsPage() {
     return (
       <AppShell
         backTo={`/app/devices/${id}`}
-        backLabel="Back to the device"
-        title="Device settings"
+        backLabel="Back to the monitor"
+        title="Monitor settings"
       >
         <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="p-5 surface-raised">
-            <LoadingState label="Loading device settings" />
+            <LoadingState label="Loading monitor settings" />
           </div>
         </main>
       </AppShell>
@@ -143,12 +146,12 @@ export function DeviceSettingsPage() {
       <AppShell
         backTo="/app"
         backLabel="Back to my monitors"
-        title="Device settings"
+        title="Monitor settings"
       >
         <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="surface-raised">
             <ErrorState
-              title="We couldn’t load this device"
+              title="Couldn’t load this monitor"
               onRetry={loadDevice}
             />
           </div>
@@ -162,18 +165,18 @@ export function DeviceSettingsPage() {
       <AppShell
         backTo="/app"
         backLabel="Back to my monitors"
-        title="Device settings"
+        title="Monitor settings"
       >
         <main className="mx-auto max-w-2xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="surface-raised">
             <EmptyState
-              title="We couldn’t find this device"
+              title="Couldn’t find this monitor"
               action={
                 <Link
                   to="/app"
                   className={buttonVariants({ variant: 'outline' })}
                 >
-                  Back to your devices
+                  Back to your monitors
                 </Link>
               }
             >
@@ -189,7 +192,7 @@ export function DeviceSettingsPage() {
     <AppShell
       backTo={`/app/devices/${id}`}
       backLabel={`Back to ${device.name}`}
-      title="Device settings"
+      title="Monitor settings"
       subtitle={device.name}
     >
       <div className="mx-auto max-w-2xl px-4 py-8 sm:px-6 lg:px-8">
@@ -197,7 +200,7 @@ export function DeviceSettingsPage() {
           <Card>
             <CardHeader>
               <CardTitle>General</CardTitle>
-              <CardDescription>Name, ID and visibility of this device.</CardDescription>
+              <CardDescription>Name, ID and visibility of this monitor.</CardDescription>
             </CardHeader>
             <CardContent>
               <form
@@ -216,7 +219,7 @@ export function DeviceSettingsPage() {
                     maxLength={100}
                     aria-invalid={Boolean(nameError)}
                     aria-describedby={nameError ? 'device-name-error' : undefined}
-                    placeholder="Living Room Sensor"
+                    placeholder="Living room"
                   />
                   {nameError && (
                     <p
@@ -253,9 +256,9 @@ export function DeviceSettingsPage() {
 
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <Label htmlFor="device-outdoor">Outdoor device</Label>
+                    <Label htmlFor="device-outdoor">Outdoor monitor</Label>
                     <p className="text-sm text-muted-foreground">
-                      The sensor is installed outdoors.
+                      The monitor is installed outdoors.
                     </p>
                   </div>
                   <Switch
@@ -267,9 +270,9 @@ export function DeviceSettingsPage() {
 
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <Label htmlFor="device-public">Public device</Label>
+                    <Label htmlFor="device-public">Public monitor</Label>
                     <p className="text-sm text-muted-foreground">
-                      Share this device’s readings publicly.
+                      Share this monitor’s readings publicly.
                     </p>
                   </div>
                   <Switch
@@ -289,8 +292,8 @@ export function DeviceSettingsPage() {
                   <div>
                     <Label htmlFor="device-location-public">Share exact location</Label>
                     <p className="text-sm text-muted-foreground">
-                      Publishes the latest precise telemetry coordinates on the community map.
-                      Anyone can download them.
+                      Shows the exact spot your monitor last reported on the community map. Anyone
+                      can download it.
                     </p>
                   </div>
                   <Switch
@@ -332,7 +335,7 @@ export function DeviceSettingsPage() {
             <CardHeader>
               <CardTitle>Danger zone</CardTitle>
               <CardDescription>
-                Deleting a device removes it permanently. Its readings stop being accepted.
+                Deleting a monitor removes it for good. It can’t upload readings after that.
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -346,7 +349,7 @@ export function DeviceSettingsPage() {
                 ) : (
                   <Trash2 className="size-4" />
                 )}
-                Delete device
+                Delete monitor
               </Button>
             </CardContent>
           </Card>
@@ -361,16 +364,16 @@ export function DeviceSettingsPage() {
               <div className="flex size-10 items-center justify-center rounded-full bg-highlight/20 text-primary">
                 <MapPin className="size-5" />
               </div>
-              <DialogTitle>Share this device’s exact location?</DialogTitle>
+              <DialogTitle>Share this monitor’s exact location?</DialogTitle>
               <DialogDescription>
-                The latest precise coordinates reported by {device.name} will be publicly visible on
-                the community map.
+                The exact spot {device.name} last reported shows on the community map for anyone to
+                see.
               </DialogDescription>
             </DialogHeader>
 
             <div className="rounded-lg border border-highlight/50 bg-highlight/10 p-3 text-sm text-muted-foreground">
-              Anyone can view and download this location data. Only enable this setting if the
-              device owner and people at its location have agreed to share it publicly.
+              Anyone can view and download this location. Only turn this on if everyone who lives or
+              works there is happy for it to be public.
             </div>
 
             <DialogFooter>
@@ -409,16 +412,15 @@ export function DeviceSettingsPage() {
               </div>
               <DialogTitle>Delete {device.name} permanently?</DialogTitle>
               <DialogDescription>
-                This action permanently deletes the device and all of its sensor data. Open AIQ does
-                not currently support soft deletion or recovery.
+                This deletes the monitor and all its data, and it can’t be undone.
               </DialogDescription>
             </DialogHeader>
 
             <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">
-              <p className="font-medium text-destructive">The following will be deleted:</p>
+              <p className="font-medium text-destructive">Here’s what goes:</p>
               <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
-                <li>The device registration and settings</li>
-                <li>All historical air-quality, climate, and location readings</li>
+                <li>Its name and settings</li>
+                <li>Its readings, logs and update history</li>
               </ul>
             </div>
 
@@ -461,7 +463,7 @@ export function DeviceSettingsPage() {
                 ) : (
                   <Trash2 className="size-4" />
                 )}
-                Delete device and data
+                Delete monitor and data
               </Button>
             </DialogFooter>
           </DialogContent>

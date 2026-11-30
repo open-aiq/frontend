@@ -16,7 +16,7 @@ const STEPS = [
     title: 'Sense',
     text: 'Open hardware measures particles, temperature and humidity.',
   },
-  { icon: Database, title: 'Connect', text: 'Readings travel securely to our backend.' },
+  { icon: Database, title: 'Connect', text: 'Readings travel securely to the Open AIQ backend.' },
   {
     icon: Share2,
     title: 'Open data',
@@ -111,7 +111,7 @@ export function LandingPage() {
                 <h2 className="text-3xl font-semibold">Built in the open, for the air we share</h2>
                 <p className="mt-3 max-w-2xl text-muted-foreground">
                   Build a sensor, host the stack yourself, improve the software or share a station.
-                  Every layer of Open AIQ is open, and we’d love your help.
+                  Every layer of Open AIQ is open, and I’d love your help.
                 </p>
               </div>
             </div>

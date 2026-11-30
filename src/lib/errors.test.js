@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { apiErrorFromBody } from './api'
-import { PROBLEM, errorKind } from './errors'
+import { PROBLEM, errorKind, errorMessage } from './errors'
 
 describe('errorKind', () => {
   it('reads a no-readings problem as no readings yet', () => {
@@ -61,5 +61,32 @@ describe('errorKind', () => {
   it('treats a network failure, which has no status, as retryable', () => {
     expect(errorKind(new TypeError('Failed to fetch'))).toBe('unavailable')
     expect(errorKind(undefined)).toBe('unavailable')
+  })
+})
+
+describe('errorMessage', () => {
+  it('keeps the field detail of a validation problem', () => {
+    const err = apiErrorFromBody(422, {
+      type: PROBLEM.validation,
+      title: 'Request validation failed',
+      status: 422,
+      detail: 'One or more fields are invalid.',
+      errors: [{ in: 'body', name: 'name', code: 'max', detail: 'name is too long' }],
+    })
+    expect(errorMessage(err, 'Couldn’t save')).toBe('name is too long')
+  })
+
+  it('hides a server error behind the fallback', () => {
+    const err = apiErrorFromBody(500, {
+      type: PROBLEM.internal,
+      title: 'Internal server error',
+      status: 500,
+      detail: 'pq: connection refused',
+    })
+    expect(errorMessage(err, 'Couldn’t save')).toBe('Couldn’t save')
+  })
+
+  it('hides a network failure behind the fallback', () => {
+    expect(errorMessage(new TypeError('Failed to fetch'), 'Couldn’t save')).toBe('Couldn’t save')
   })
 })

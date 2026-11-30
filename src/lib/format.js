@@ -12,6 +12,13 @@ export function shortAgo(value, now = Date.now()) {
   return `${Math.round(hours / 24)}d ago`
 }
 
+// lastCheckedIn finishes "Your monitor …": "last checked in 5m ago", or
+// "hasn’t checked in yet" when there's no time to show.
+export function lastCheckedIn(value, now = Date.now()) {
+  const ago = shortAgo(value, now)
+  return ago === '--m ago' ? 'hasn’t checked in yet' : `last checked in ${ago}`
+}
+
 // formatNumber shows a reading with fixed digits, or "--" when it's unknown.
 export function formatNumber(value, digits = 1) {
   return value == null || Number.isNaN(Number(value)) ? '--' : Number(value).toFixed(digits)
