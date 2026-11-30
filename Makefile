@@ -28,7 +28,7 @@ build:
 prototype\:build: build
 	$(NPM) run build:prototype
 
-## preview: Serve the production build locally
+## preview: Serve the production build locally (public pages only; sign-in needs the deployed domain)
 preview:
 	$(NPM) run preview
 

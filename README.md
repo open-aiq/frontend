@@ -59,11 +59,12 @@ domain, so everything beyond visual review is tested live after a deploy.
 
 `make review` runs the real pages and components with mock data. Under `--mode review`, Vite swaps
 `@/lib/api` and `@clerk/react` for the stand-ins in `src/review/`, so you don't need a backend or
-sign-in. A small panel in the corner switches between scenarios: mixed data, no devices, all
+sign-in. A small panel in the corner switches between scenarios: mixed data, no monitors, all
 offline, no readings yet, server error, always loading and signed out. It also links to every page.
-Production builds never include `src/review/`.
+Production builds never include `src/review/`. `make test` also renders every page with these mocks
+(in jsdom), so a page that crashes fails the tests.
 
-We also host review mode at [`/prototype/`](https://open.air-iq.net/prototype/), next to the mobile
+I also host review mode at [`/prototype/`](https://open.air-iq.net/prototype/), next to the mobile
 app's gallery, so anyone can try both without signing in. One switch at the top flips between Web
 and Mobile, and the **Screen** dropdown beside it opens a page on the active one: dashboard pages on
 Web, and the app's real screens on mock data on Mobile (the app reads `?screen=<key>`). The URL hash
@@ -71,8 +72,8 @@ keeps your place, so you can link to `#web`, `#mobile`, or a screen such as `#we
 `#mobile/account`. `make prototype:build` builds it: review mode with the `/prototype/web/` base
 path, plus `make gallery:web` from the app repository, which needs Flutter and the app checked out
 at `../app` (or set `APP_DIR`). `make deploy` runs it for you. The switch page itself is
-`prototype/index.html`. For plain `<a href>` links to our own pages, use `appPath()` from
-`src/lib/paths.js` so they keep working under that base path.
+`prototype/index.html`. For plain `<a href>` links to the dashboard’s own pages, use `appPath()`
+from `src/lib/paths.js` so they keep working under that base path.
 
 `make deploy` requires an authenticated Firebase CLI with access to the configured project.
 
@@ -83,8 +84,14 @@ make release                      # prompts for major/minor/patch/x.y.z
 make release version=1.4.0        # a leading v and suffixes such as 1.4.0-rc.1 are accepted
 ```
 
-`scripts/release.sh` runs `make verify`, updates `package.json` and `package-lock.json` with
-`npm version` (which commits and tags `vX.Y.Z`), packages the production build as
-`release/frontend-vX.Y.Z.tar.gz` with a `SHA256SUMS` file, pushes the commit and tag together, and
-publishes a GitHub release with those files attached. It requires an authenticated `gh` CLI.
-Deployment is intentionally a separate step: run `make deploy` afterwards.
+`scripts/release.sh` first checks the version registry: a new major or minor version must be listed
+in the docs repository's `src/data/versions.json` (published at
+[docs.air-iq.net/versions.json](https://docs.air-iq.net/versions.json)) and deployed before you can
+release it. Patch releases inside a listed line don't need a registry change. It then runs
+`make verify`, updates `package.json` and `package-lock.json` with `npm version` (which commits and
+tags `vX.Y.Z`), packages the production build as `release/frontend-vX.Y.Z.tar.gz` with a
+`SHA256SUMS` file, pushes the commit and tag together, and publishes a GitHub release with those
+files attached. Last, it starts the docs site's deploy workflow so the release shows up on the docs
+releases page; if that can't start, it prints a warning and you can run it from the open-aiq/docs
+Actions tab. It requires an authenticated `gh` CLI. Deploying the dashboard is a separate step: run
+`make deploy` afterwards.
