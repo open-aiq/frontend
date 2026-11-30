@@ -1,9 +1,11 @@
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { Check, Copy, Loader2, MapPin, Trash2, TriangleAlert } from 'lucide-react'
+import { Check, Copy, MapPin, Trash2 } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { AppShell } from '@/components/AppShell'
+import { ConfirmDeleteDialog } from '@/components/ConfirmDeleteDialog'
+import { ErrorText, Spinner } from '@/components/feedback'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import {
@@ -30,29 +32,21 @@ export function DeviceSettingsPage() {
 
   const [deleting, setDeleting] = useState(false)
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
-  const [deleteConfirmation, setDeleteConfirmation] = useState('')
+  const [deleteError, setDeleteError] = useState('')
 
-  async function handleDelete(e) {
-    e.preventDefault()
-    if (deleteConfirmation !== device.name) return
-
+  async function handleDelete() {
     setDeleting(true)
+    setDeleteError('')
     try {
       await deleteDevice(id)
       toast.success(`Deleted "${device.name}"`)
       navigate('/app')
     } catch (err) {
-      toast.error(
+      setDeleteError(
         errorMessage(err, 'Couldn’t delete the monitor. Give it another try in a moment.'),
       )
       setDeleting(false)
     }
-  }
-
-  function handleDeleteDialogChange(open) {
-    if (deleting) return
-    setDeleteDialogOpen(open)
-    if (!open) setDeleteConfirmation('')
   }
 
   if (state === 'loading') {
@@ -145,87 +139,31 @@ export function DeviceSettingsPage() {
                 onClick={() => setDeleteDialogOpen(true)}
                 disabled={deleting}
               >
-                {deleting ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Trash2 className="size-4" />
-                )}
+                <Spinner
+                  when={deleting}
+                  icon={Trash2}
+                />
                 Delete monitor
               </Button>
             </CardContent>
           </Card>
         </main>
 
-        <Dialog
+        <ConfirmDeleteDialog
           open={deleteDialogOpen}
-          onOpenChange={handleDeleteDialogChange}
-        >
-          <DialogContent
-            className="sm:max-w-lg"
-            showCloseButton={!deleting}
-          >
-            <DialogHeader>
-              <div className="flex size-10 items-center justify-center rounded-full bg-destructive/10 text-destructive">
-                <TriangleAlert className="size-5" />
-              </div>
-              <DialogTitle>Delete {device.name} permanently?</DialogTitle>
-              <DialogDescription>
-                This deletes the monitor and all its data, and it can’t be undone.
-              </DialogDescription>
-            </DialogHeader>
-
-            <div className="rounded-lg border border-destructive/30 bg-destructive/5 p-3 text-sm">
-              <p className="font-medium text-destructive">Here’s what goes:</p>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
-                <li>Its name and settings</li>
-                <li>Its readings, logs and update history</li>
-              </ul>
-            </div>
-
-            <form
-              id="delete-device-form"
-              onSubmit={handleDelete}
-              className="space-y-2"
-            >
-              <Label htmlFor="delete-device-confirmation">
-                Type <span className="font-mono font-semibold text-foreground">{device.name}</span>{' '}
-                to confirm
-              </Label>
-              <Input
-                id="delete-device-confirmation"
-                value={deleteConfirmation}
-                onChange={(e) => setDeleteConfirmation(e.target.value)}
-                disabled={deleting}
-                autoComplete="off"
-                autoFocus
-              />
-            </form>
-
-            <DialogFooter>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={() => handleDeleteDialogChange(false)}
-                disabled={deleting}
-              >
-                Cancel
-              </Button>
-              <Button
-                type="submit"
-                form="delete-device-form"
-                variant="destructive"
-                disabled={deleting || deleteConfirmation !== device.name}
-              >
-                {deleting ? (
-                  <Loader2 className="size-4 animate-spin" />
-                ) : (
-                  <Trash2 className="size-4" />
-                )}
-                Delete monitor and data
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+          onOpenChange={(open) => {
+            setDeleteDialogOpen(open)
+            if (!open) setDeleteError('')
+          }}
+          title={`Delete ${device.name} permanently?`}
+          description="This deletes the monitor and all its data, and it can’t be undone."
+          items={['Its name and settings', 'Its readings, logs and update history']}
+          phrase={device.name}
+          actionLabel="Delete monitor and data"
+          busy={deleting}
+          error={deleteError}
+          onConfirm={handleDelete}
+        />
       </div>
     </AppShell>
   )
@@ -317,15 +255,7 @@ function GeneralSettings({ device, onSaved }) {
                 aria-describedby={nameError ? 'device-name-error' : undefined}
                 placeholder="Living room"
               />
-              {nameError && (
-                <p
-                  id="device-name-error"
-                  className="text-sm text-destructive"
-                  role="alert"
-                >
-                  {nameError}
-                </p>
-              )}
+              <ErrorText id="device-name-error">{nameError}</ErrorText>
             </div>
 
             <div className="space-y-2">
@@ -407,7 +337,7 @@ function GeneralSettings({ device, onSaved }) {
               type="submit"
               disabled={saving || !dirty || !form.name.trim()}
             >
-              {saving && <Loader2 className="size-4 animate-spin" />} Save changes
+              <Spinner when={saving} /> Save changes
             </Button>
           </form>
         </CardContent>
