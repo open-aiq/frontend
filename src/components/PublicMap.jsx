@@ -13,7 +13,7 @@ import { EmptyState, ErrorState, LoadingState } from '@/components/states'
 import { aqiInfo } from '@/lib/aqi'
 import { appPath } from '@/lib/paths'
 import { BANDS } from '@/lib/aqi-bands.g'
-import { shortAgo } from '@/lib/format'
+import { formatNumber, shortAgo } from '@/lib/format'
 import { devicesToGeoJSON } from '@/lib/map'
 import { cn } from '@/lib/utils'
 
@@ -132,7 +132,7 @@ function popupContent(device) {
   reading.textContent = `${device.aqi} US AQI · ${aqiInfo(device.aqi).label}`
   const metrics = document.createElement('p')
   metrics.className = 'text-xs text-muted-foreground'
-  metrics.textContent = `PM2.5 ${Number(device.pm2_5).toFixed(1)} µg/m³ · ${Number(device.temperature).toFixed(1)}°C`
+  metrics.textContent = `PM2.5 ${formatNumber(device.pm2_5)} µg/m³ · ${formatNumber(device.temperature)}°C`
   const meta = document.createElement('p')
   meta.className = 'text-xs text-muted-foreground'
   meta.textContent = `${device.is_outdoor ? 'Outdoor' : 'Indoor'} · ${device.status} · ${shortAgo(device.measured_at)}`

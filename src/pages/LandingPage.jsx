@@ -65,12 +65,12 @@ export function LandingPage() {
               <PublicMap
                 {...map}
                 compact
-                className="h-[390px] rounded-[1.1rem]"
+                className="h-[390px] rounded-lg"
               />
               <Link
                 className={cn(
                   buttonVariants({ variant: 'secondary' }),
-                  'absolute right-5 bottom-5 z-10 shadow-lg',
+                  'absolute right-5 bottom-5 z-10 shadow-lift',
                 )}
                 to="/map"
                 aria-label="Open the full community air map"

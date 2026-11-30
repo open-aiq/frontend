@@ -9,40 +9,44 @@ import {
   YAxis,
 } from 'recharts'
 
+import { formatNumber } from '@/lib/format'
 import { buildSeries } from '@/lib/history'
 
 // Rows shown in the hover tooltip for every bucket, regardless of the plotted metric.
 const TOOLTIP_ROWS = [
-  { key: 'aqi', label: 'AQI', format: (v) => Math.round(v) },
-  { key: 'pm1_0', label: 'PM1.0', format: (v) => `${v.toFixed(1)} µg/m³` },
-  { key: 'pm2_5', label: 'PM2.5', format: (v) => `${v.toFixed(1)} µg/m³` },
-  { key: 'pm10_0', label: 'PM10', format: (v) => `${v.toFixed(1)} µg/m³` },
-  { key: 'temperature', label: 'Temperature', format: (v) => `${v.toFixed(1)} °C` },
-  { key: 'humidity', label: 'Humidity', format: (v) => `${v.toFixed(0)} %` },
-  { key: 'heat_index', label: 'Heat index', format: (v) => `${v.toFixed(1)} °C` },
+  { key: 'aqi', label: 'AQI', digits: 0 },
+  { key: 'pm1_0', label: 'PM1', unit: 'µg/m³' },
+  { key: 'pm2_5', label: 'PM2.5', unit: 'µg/m³' },
+  { key: 'pm10_0', label: 'PM10', unit: 'µg/m³' },
+  { key: 'temperature', label: 'Temperature', unit: '°C' },
+  { key: 'humidity', label: 'Humidity', unit: '%', digits: 0 },
+  { key: 'heat_index', label: 'Feels like', unit: '°C' },
 ]
 
-const formatMetric = (format, value) =>
-  typeof value === 'number' && Number.isFinite(value) ? format(value) : '—'
+// formatMetric shows a value with its unit, or "--" when it's unknown.
+function formatMetric({ unit, digits = 1 }, value) {
+  const text = formatNumber(value, digits)
+  return unit && text !== '--' ? `${text} ${unit}` : text
+}
 
 function ChartTooltip({ active, payload }) {
   if (!active || !payload?.length) return null
   const { metrics, tooltipLabel } = payload[0].payload
 
   return (
-    <div className="rounded-lg border bg-popover px-3 py-2 text-xs shadow-md">
+    <div className="rounded-lg border bg-popover px-3 py-2 text-xs shadow-soft">
       <p className="mb-1 font-medium text-popover-foreground">{tooltipLabel}</p>
       {!metrics && <p className="text-muted-foreground">No data</p>}
       {metrics && (
         <dl className="space-y-0.5">
-          {TOOLTIP_ROWS.map(({ key, label: rowLabel, format }) => (
+          {TOOLTIP_ROWS.map((row) => (
             <div
-              key={key}
+              key={row.key}
               className="flex justify-between gap-4"
             >
-              <dt className="text-muted-foreground">{rowLabel}</dt>
+              <dt className="text-muted-foreground">{row.label}</dt>
               <dd className="font-medium tabular-nums text-popover-foreground">
-                {formatMetric(format, metrics[key])}
+                {formatMetric(row, metrics[row.key])}
               </dd>
             </div>
           ))}
@@ -64,6 +68,38 @@ export function HistoryChart({ points, metricKey, timeline }) {
     [points, timeline, metricKey],
   )
 
+  return (
+    <figure>
+      <figcaption className="sr-only">{chartSummary(data, metricKey, timeline)}</figcaption>
+      <div aria-hidden="true">
+        <HistoryArea data={data} />
+      </div>
+    </figure>
+  )
+}
+
+const RANGES = {
+  daily: 'the last 24 hours',
+  weekly: 'the last 7 days',
+  monthly: 'the last 30 days',
+  yearly: 'the last 12 months',
+}
+
+// chartSummary is the chart in words for screen readers: the range, then the
+// lowest, highest and latest values, e.g. "AQI over the last 24 hours: lowest
+// 21, highest 48, latest 32."
+export function chartSummary(data, metricKey, timeline) {
+  const row = TOOLTIP_ROWS.find((item) => item.key === metricKey) ?? { label: metricKey }
+  const heading = `${row.label} over ${RANGES[timeline] ?? 'this range'}`
+  const values = data.map((item) => item.value).filter((value) => value != null)
+  if (!values.length) return `${heading}: no readings.`
+  const low = formatMetric(row, Math.min(...values))
+  const high = formatMetric(row, Math.max(...values))
+  const latest = formatMetric(row, values.at(-1))
+  return `${heading}: lowest ${low}, highest ${high}, latest ${latest}.`
+}
+
+function HistoryArea({ data }) {
   return (
     <ResponsiveContainer
       width="100%"

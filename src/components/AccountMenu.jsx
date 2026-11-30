@@ -11,6 +11,7 @@ import {
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
 import { Link } from 'react-router-dom'
+import { toast } from 'sonner'
 
 import { Avatar, displayName } from '@/components/Avatar'
 import { GitHubIcon } from '@/components/GitHubIcon'
@@ -66,9 +67,11 @@ function SignedInMenu() {
     setSigningOut(true)
     try {
       await signOut({ redirectUrl: '/' })
+      setConfirmOpen(false)
+    } catch {
+      toast.error('Couldn’t sign out. Give it another try in a moment.')
     } finally {
       setSigningOut(false)
-      setConfirmOpen(false)
     }
   }
 

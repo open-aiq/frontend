@@ -36,6 +36,8 @@
   --radius-3xl: calc(var(--radius) * 2.2);
   --radius-4xl: calc(var(--radius) * 2.6);
   --radius-card: var(--aiq-radius-card);
+  --radius-tile: var(--aiq-radius-xl);
+  --radius-sheet: var(--aiq-radius-sheet);
   --color-sage: var(--sage);
   --color-ink: var(--ink);
   --color-sand: var(--sand);

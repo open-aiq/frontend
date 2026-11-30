@@ -12,6 +12,7 @@ import { useOwnedDevice } from '@/hooks/useOwnedDevice'
 import { useRequest } from '@/hooks/useRequest'
 import { useApi } from '@/lib/api'
 import { errorKind } from '@/lib/errors'
+import { formatNumber } from '@/lib/format'
 import { hasRecentReadings } from '@/lib/readings'
 
 export function DevicePage() {
@@ -111,7 +112,7 @@ export function DevicePage() {
                     Based on {reading.sample_count} sample{reading.sample_count === 1 ? '' : 's'} in
                     the last hour
                     {reading.location &&
-                      ` · location ${reading.location.lat.toFixed(4)}, ${reading.location.lon.toFixed(4)} (${reading.location.provider})`}
+                      ` · location ${formatNumber(reading.location.lat, 4)}, ${formatNumber(reading.location.lon, 4)} (${reading.location.provider})`}
                   </p>
                 )}
               </div>
