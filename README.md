@@ -61,8 +61,9 @@ domain, so everything beyond visual review is tested live after a deploy.
 `@/lib/api` and `@clerk/react` for the stand-ins in `src/review/`, so you don't need a backend or
 sign-in. A small panel in the corner switches between scenarios: mixed data, no monitors, all
 offline, no readings yet, server error, always loading and signed out. It also links to every page.
-Production builds never include `src/review/`. `make test` also renders every page with these mocks
-(in jsdom), so a page that crashes fails the tests.
+To see the server's name error, rename a monitor to `422`. Production builds never include
+`src/review/`. `make test` also renders every page with these mocks (in jsdom), so a page that
+crashes fails the tests.
 
 I also host review mode at [`/prototype/`](https://open.air-iq.net/prototype/), next to the mobile
 app's gallery, so anyone can try both without signing in. One switch at the top flips between Web
