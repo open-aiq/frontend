@@ -38,7 +38,7 @@ export function AqiBlock({ aqi, loading = false, className }) {
 }
 
 // AqiTile is the large AQI tile that leads the view inside a monitor.
-export function AqiTile({ aqi, caption, loading = false, className }) {
+function AqiTile({ aqi, caption, loading = false, className }) {
   if (loading) return <Skeleton className={cn('h-52 rounded-[1.75rem]', className)} />
   const info = aqiInfo(aqi)
   return (
@@ -97,7 +97,7 @@ function InlineMetric({ icon, label, value, unit, large = false }) {
 
 // ParticulatesGroup is the PM2.5, PM1 and PM10 card. Each column takes two
 // lines: the icon beside the name, then the value.
-export function ParticulatesGroup({ current, loading = false, className }) {
+function ParticulatesGroup({ current, loading = false, className }) {
   if (loading) return <Skeleton className={cn('h-20 rounded-[1.25rem]', className)} />
   const metrics = [
     { icon: Pm25Icon, label: 'PM2.5', value: formatNumber(current?.pm2_5) },
@@ -134,7 +134,7 @@ export function ParticulatesGroup({ current, loading = false, className }) {
 
 // FeelsLikeGroup is how warm it feels (the API's heat_index). It has the card
 // to itself, so its number is the larger one.
-export function FeelsLikeGroup({ current, loading = false, className }) {
+function FeelsLikeGroup({ current, loading = false, className }) {
   if (loading) return <Skeleton className={cn('h-20 rounded-[1.25rem]', className)} />
   return (
     <div className={cn(groupClass, 'grid content-center p-3', className)}>
@@ -150,7 +150,7 @@ export function FeelsLikeGroup({ current, loading = false, className }) {
 }
 
 // ClimateGroup is the temperature and humidity card.
-export function ClimateGroup({ current, loading = false, className }) {
+function ClimateGroup({ current, loading = false, className }) {
   if (loading) return <Skeleton className={cn('h-20 rounded-[1.25rem]', className)} />
   return (
     <div

@@ -125,7 +125,7 @@ export function Playground() {
             </div>
             <div className="surface-raised">
               <ErrorState
-                title="We couldn’t load your monitors"
+                title="Couldn’t load your monitors"
                 onRetry={() => {}}
               />
             </div>

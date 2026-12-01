@@ -9,7 +9,7 @@ import { MonitorReadings } from '@/components/readings'
 import { EmptyState, ErrorState, LoadingState } from '@/components/states'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { getPublicDevice, getPublicDeviceCurrent, getPublicDeviceHistorical } from '@/lib/api'
-import { shortAgo } from '@/lib/format'
+import { lastCheckedIn } from '@/lib/format'
 import { hasRecentReadings } from '@/lib/readings'
 import { errorKind } from '@/lib/errors'
 
@@ -77,14 +77,14 @@ export function PublicDevicePage() {
         {deviceState === 'error' && (
           <div className="mt-8 surface-raised">
             <ErrorState
-              title="We couldn’t load this sensor"
+              title="Couldn’t load this sensor"
               onRetry={retry}
             />
           </div>
         )}
         {deviceState === 'missing' && (
           <div className="mt-8 surface-raised">
-            <EmptyState title="We couldn’t find this sensor">
+            <EmptyState title="Couldn’t find this sensor">
               Its owner may have stopped sharing it, or the link is out of date. You can find other
               sensors on the community map.
             </EmptyState>
@@ -117,7 +117,7 @@ export function PublicDevicePage() {
               {readingState === 'error' && (
                 <div className="surface-raised">
                   <ErrorState
-                    title="We couldn’t load the readings"
+                    title="Couldn’t load the readings"
                     onRetry={retry}
                   />
                 </div>
@@ -141,8 +141,8 @@ export function PublicDevicePage() {
                             title="No readings in the last hour"
                             className="py-10"
                           >
-                            This sensor last checked in {shortAgo(current.last_seen)}. Once it’s
-                            back online, its readings show up here.
+                            This sensor {lastCheckedIn(current.last_seen)}. Once it’s back online,
+                            its readings show up here.
                           </EmptyState>
                           <DeviceFacts
                             current={current}

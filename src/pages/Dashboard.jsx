@@ -41,7 +41,7 @@ export function Dashboard() {
                 key={key}
                 className="p-5 surface-raised"
               >
-                <LoadingState label="Loading your devices" />
+                <LoadingState label="Loading your monitors" />
               </div>
             ))}
           </div>
@@ -50,20 +50,20 @@ export function Dashboard() {
         {status === 'error' && (
           <div className="surface-raised">
             <ErrorState
-              title="We couldn’t load your devices"
+              title="Couldn’t load your monitors"
               onRetry={loadDevices}
               detail={error}
             >
-              Our server didn’t answer this time. It’s usually brief, so give it another try.
+              The server didn’t answer this time. It’s usually brief, so give it another try.
             </ErrorState>
           </div>
         )}
 
         {status === 'ready' && devices.length === 0 && (
           <div className="surface-raised">
-            <EmptyState title="No devices yet">
+            <EmptyState title="No monitors yet">
               Add your first monitor from the Open AIQ mobile app. It pairs over Bluetooth and sets
-              everything up for you. Your monitor shows up here once it’s online.
+              everything up for you. Your monitor shows up here as soon as you’ve added it.
             </EmptyState>
           </div>
         )}

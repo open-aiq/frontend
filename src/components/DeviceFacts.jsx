@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils'
 
 // deviceFlags describes a device's visibility and placement: icon, label, and
 // a short description.
-export function deviceFlags(device) {
+function deviceFlags(device) {
   return [
     device.is_public
       ? { icon: PublicIcon, label: 'Public', description: 'Readings are shared publicly' }

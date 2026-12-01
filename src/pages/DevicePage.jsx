@@ -11,14 +11,15 @@ import { MonitorReadings } from '@/components/readings'
 import { EmptyState, ErrorState } from '@/components/states'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useApi } from '@/lib/api'
-import { shortAgo } from '@/lib/format'
+import { lastCheckedIn } from '@/lib/format'
 import { hasRecentReadings } from '@/lib/readings'
 import { errorKind } from '@/lib/errors'
 
 const TIMELINES = [
-  { value: 'daily', label: 'Daily' },
-  { value: 'monthly', label: 'Monthly' },
-  { value: 'yearly', label: 'Yearly' },
+  { value: 'daily', label: '24 hours' },
+  { value: 'weekly', label: '7 days' },
+  { value: 'monthly', label: '30 days' },
+  { value: 'yearly', label: '12 months' },
 ]
 
 const METRICS = [
@@ -113,19 +114,19 @@ export function DevicePage() {
       <AppShell
         backTo="/app"
         backLabel="Back to my monitors"
-        title={missing ? 'We couldn’t find this device' : 'We couldn’t load this device'}
+        title={missing ? 'Couldn’t find this monitor' : 'Couldn’t load this monitor'}
       >
         <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 lg:px-8">
           <div className="surface-raised">
             {missing ? (
               <EmptyState
-                title="We couldn’t find this device"
+                title="Couldn’t find this monitor"
                 action={
                   <Link
                     to="/app"
                     className={buttonVariants({ variant: 'outline' })}
                   >
-                    Back to your devices
+                    Back to your monitors
                   </Link>
                 }
               >
@@ -133,7 +134,7 @@ export function DevicePage() {
               </EmptyState>
             ) : (
               <ErrorState
-                title="We couldn’t load this device"
+                title="Couldn’t load this monitor"
                 onRetry={retryAll}
               />
             )}
@@ -151,7 +152,7 @@ export function DevicePage() {
         deviceState === 'ready' && device ? (
           device.name
         ) : (
-          <span className="text-muted-foreground">Loading device…</span>
+          <span className="text-muted-foreground">Loading monitor…</span>
         )
       }
     >
@@ -161,7 +162,7 @@ export function DevicePage() {
             variant="outline"
             onClick={() => navigate(`/app/devices/${id}/settings`)}
           >
-            <Settings className="size-4" /> Device settings
+            <Settings className="size-4" /> Monitor settings
           </Button>
         </div>
         {/* Section 1 — current data */}
@@ -175,15 +176,15 @@ export function DevicePage() {
 
             {currentState === 'nodata' && (
               <EmptyState title="Waiting for the first reading">
-                Once your monitor is online and sending data, its readings show up here. This
-                usually takes a minute or two.
+                Once your monitor is online and sending data, its readings show up here. The first
+                one can take up to about 5 minutes.
               </EmptyState>
             )}
 
             {currentState === 'error' && (
               <ErrorState
                 compact
-                title="We couldn’t load the latest readings"
+                title="Couldn’t load the latest readings"
                 onRetry={retryReadings}
               />
             )}
@@ -195,8 +196,8 @@ export function DevicePage() {
                   title="No readings in the last hour"
                   className="py-10"
                 >
-                  Your monitor last checked in {shortAgo(current.last_seen)}. Once it’s back online,
-                  its readings show up here.
+                  Your monitor {lastCheckedIn(current.last_seen)}. Once it’s back online, its
+                  readings show up here.
                 </EmptyState>
                 <DeviceFacts
                   current={current}
@@ -275,7 +276,7 @@ export function DevicePage() {
               <ErrorState
                 compact
                 className="h-[280px]"
-                title="We couldn’t load the history"
+                title="Couldn’t load the history"
                 onRetry={retryReadings}
               >
                 Try another range, or come back in a moment.

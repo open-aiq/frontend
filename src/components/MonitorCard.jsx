@@ -126,10 +126,10 @@ export function MonitorCard({
         {update && !loading && (
           <span
             className="grid size-6.5 place-items-center rounded-full bg-highlight/30 text-primary"
-            title="An update is available"
+            title="An update is available. Install it from the mobile app."
           >
             <UpdateIcon className="size-3.5" />
-            <span className="sr-only">An update is available</span>
+            <span className="sr-only">An update is available. Install it from the mobile app.</span>
           </span>
         )}
       </header>

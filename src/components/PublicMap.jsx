@@ -356,7 +356,7 @@ export function PublicMap({
       {state === 'loading' && (
         <div className={OVERLAY}>
           <div className={cn(OVERLAY_CARD, 'p-6')}>
-            <LoadingState label="Loading the map’s sensors" />
+            <LoadingState label="Loading sensors" />
           </div>
         </div>
       )}
@@ -365,7 +365,7 @@ export function PublicMap({
           <div className={cn(OVERLAY_CARD, 'pointer-events-auto')}>
             <ErrorState
               compact
-              title="We couldn’t load the map’s sensors"
+              title="Couldn’t load the map’s sensors"
               onRetry={retry}
               detail={error}
             />

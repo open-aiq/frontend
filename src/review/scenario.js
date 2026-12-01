@@ -3,7 +3,7 @@
 
 export const SCENARIOS = [
   { value: 'default', label: 'Mixed data' },
-  { value: 'empty', label: 'No devices' },
+  { value: 'empty', label: 'No monitors' },
   { value: 'offline', label: 'All offline' },
   { value: 'no-data', label: 'No readings yet' },
   { value: 'error', label: 'Server error' },

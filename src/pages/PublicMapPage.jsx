@@ -79,7 +79,7 @@ export function PublicMapPage() {
                 >
                   <SelectTrigger
                     className="w-full"
-                    aria-label="Filter by device location"
+                    aria-label="Filter by sensor location"
                   >
                     <SelectValue>
                       {placement === 'all'
@@ -102,7 +102,7 @@ export function PublicMapPage() {
                 >
                   <SelectTrigger
                     className="w-full"
-                    aria-label="Filter by device status"
+                    aria-label="Filter by sensor status"
                   >
                     <SelectValue>
                       {status === 'all'
@@ -172,7 +172,7 @@ export function PublicMapPage() {
                 className={cn('w-full', buttonVariants())}
                 to={`/devices/${selectedId}`}
               >
-                View selected device
+                View this sensor
               </Link>
             </div>
           )}

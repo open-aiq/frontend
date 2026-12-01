@@ -12,7 +12,7 @@ export function NotFoundPage() {
       <main className="mx-auto max-w-2xl px-4 py-10 sm:px-6 lg:px-8">
         <div className="surface-raised">
           <EmptyState
-            title="We couldn’t find that page"
+            title="Couldn’t find that page"
             action={
               <div className="flex flex-wrap justify-center gap-3">
                 <Link
