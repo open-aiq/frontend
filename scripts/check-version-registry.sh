@@ -4,7 +4,7 @@
 # version registry.
 #
 # usage: scripts/check-version-registry.sh <component> <version>
-#   component: backend | frontend | app | firmware
+#   component: backend | frontend | app | firmware | hardware
 #   version:   the version being released, e.g. 0.4.1 or v0.5.0-rc.1
 #
 # The registry is open-aiq/docs src/data/versions.json, published at
@@ -14,8 +14,8 @@
 # or minor version must be added to the registry (and deployed) first. If the
 # registry cannot be fetched the release is refused as well.
 #
-# This file is shared by the backend, frontend, app, and device repositories;
-# keep the copies identical.
+# This file is shared by the backend, frontend, app, device and hardware
+# repositories; keep the copies identical.
 #
 set -euo pipefail
 

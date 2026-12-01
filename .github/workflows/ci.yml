@@ -1,0 +1,33 @@
+# Checks every PR into main with `make ci`, the same steps `make release`
+# runs before it builds. Each step is its own make target, so a failure
+# points at it; run `make ci:<step>` to repeat one locally.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: make ci
+    runs-on: ubuntu-latest
+    # A PR from deploy is the back-merge after a release; that code was
+    # already checked, so skip it.
+    if: github.head_ref != 'deploy'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: make init
+      - run: make ci:format
+      - run: make ci:lint
+      - run: make ci:test
+      - run: make ci:build
