@@ -147,6 +147,7 @@ function popupContent(device) {
 
 export function PublicMap({
   devices,
+  filtered = false,
   state = 'ready',
   error,
   retry,
@@ -374,12 +375,21 @@ export function PublicMap({
       {state === 'ready' && devices.length === 0 && (
         <div className={OVERLAY}>
           <div className={OVERLAY_CARD}>
-            <EmptyState
-              title="No shared sensors here yet"
-              className="py-8"
-            >
-              When people share a sensor and its location, it shows up on this map.
-            </EmptyState>
+            {filtered ? (
+              <EmptyState
+                title="No sensors match these filters"
+                className="py-8"
+              >
+                Try widening your search.
+              </EmptyState>
+            ) : (
+              <EmptyState
+                title="No shared sensors here yet"
+                className="py-8"
+              >
+                When people share a sensor and its location, it shows up on this map.
+              </EmptyState>
+            )}
           </div>
         </div>
       )}

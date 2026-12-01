@@ -10,6 +10,7 @@ const reviewAliases = [
   { find: /^@\/lib\/api$/, replacement: path.resolve(__dirname, './src/review/api.js') },
   { find: /^@clerk\/react$/, replacement: path.resolve(__dirname, './src/review/clerk.jsx') },
 ]
+const srcAlias = { find: '@', replacement: path.resolve(__dirname, './src') }
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
@@ -42,9 +43,19 @@ export default defineConfig(({ mode }) => ({
     exclude: ['maplibre-gl'],
   },
   resolve: {
-    alias: [
-      ...(mode === 'review' ? reviewAliases : []),
-      { find: '@', replacement: path.resolve(__dirname, './src') },
+    alias: [...(mode === 'review' ? reviewAliases : []), srcAlias],
+  },
+  test: {
+    projects: [
+      // Pure logic in src/lib, run in Node against the real modules.
+      { extends: true, test: { name: 'unit', include: ['src/**/*.test.js'] } },
+      // Smoke tests render each page in jsdom with the review mocks.
+      {
+        extends: false,
+        plugins: [react()],
+        resolve: { alias: [...reviewAliases, srcAlias] },
+        test: { name: 'pages', include: ['src/**/*.test.jsx'], environment: 'jsdom' },
+      },
     ],
   },
 }))
