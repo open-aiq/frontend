@@ -12,9 +12,9 @@ import 'maplibre-gl/dist/maplibre-gl.css'
 import { EmptyState, ErrorState, LoadingState } from '@/components/states'
 import { aqiInfo } from '@/lib/aqi'
 import { appPath } from '@/lib/paths'
-import { BANDS } from '@/lib/aqi-bands.g'
+import { BANDS, UNKNOWN } from '@/lib/aqi-bands.g'
 import { formatNumber, shortAgo } from '@/lib/format'
-import { devicesToGeoJSON } from '@/lib/map'
+import { devicesToGeoJSON, liveAqi } from '@/lib/map'
 import { cn } from '@/lib/utils'
 
 const WORLD_CENTER = [20, 20]
@@ -37,29 +37,35 @@ function styleUrl() {
 }
 
 // A MapLibre step expression that picks a value per AQI band. The breakpoints
-// come from BANDS, so the map can't drift from the band tokens.
-function bandExpression(property, pick) {
+// come from BANDS, so the map can't drift from the band tokens. A negative
+// value (an offline sensor, see `live_aqi`) gets `unknown` instead.
+function bandExpression(property, pick, unknown) {
   return [
-    'step',
-    ['get', property],
-    pick(BANDS[0], 0),
-    ...BANDS.slice(1).flatMap((band, index) => [BANDS[index].max + 1, pick(band, index + 1)]),
+    'case',
+    ['<', ['get', property], 0],
+    unknown,
+    [
+      'step',
+      ['get', property],
+      pick(BANDS[0], 0),
+      ...BANDS.slice(1).flatMap((band, index) => [BANDS[index].max + 1, pick(band, index + 1)]),
+    ],
   ]
 }
 
-// Colors each device by its AQI band.
+// Colors each device by its AQI band, or gray once it's offline.
 function colorExpression(property) {
-  return bandExpression(property, (band) => band.bg)
+  return bandExpression(property, (band) => band.bg, UNKNOWN.bg)
 }
 
 // The band's own text tone, the token pairing for anything drawn on its fill.
 // Band fills don't change with the theme, so neither do these labels.
 function labelExpression(property) {
-  return bandExpression(property, (band) => band.fg)
+  return bandExpression(property, (band) => band.fg, UNKNOWN.fg)
 }
 
 function iconExpression(property) {
-  return bandExpression(property, (_band, index) => `device-${index}`)
+  return bandExpression(property, (_band, index) => `device-${index}`, 'device-offline')
 }
 
 // themeColor reads a design token from the page, e.g. themeColor('card').
@@ -110,8 +116,11 @@ function deviceIcon(band, outline) {
 // layers exist, and again when the theme changes.
 function paintOutlines(map) {
   const outline = outlineColor()
-  BANDS.forEach((band, index) => {
-    const id = `device-${index}`
+  const icons = [
+    ...BANDS.map((band, index) => [`device-${index}`, band]),
+    ['device-offline', UNKNOWN],
+  ]
+  icons.forEach(([id, band]) => {
     const image = deviceIcon(band, outline)
     if (map.hasImage(id)) map.updateImage(id, image)
     else map.addImage(id, image, { pixelRatio: 2 })
@@ -127,21 +136,31 @@ function popupContent(device) {
   const title = document.createElement('h3')
   title.className = 'font-semibold'
   title.textContent = device.name
+  const aqi = liveAqi(device)
   const reading = document.createElement('p')
   reading.className = 'text-sm'
-  reading.textContent = `${device.aqi} US AQI · ${aqiInfo(device.aqi).label}`
-  const metrics = document.createElement('p')
-  metrics.className = 'text-xs text-muted-foreground'
-  metrics.textContent = `PM2.5 ${formatNumber(device.pm2_5)} µg/m³ · ${formatNumber(device.temperature)}°C`
   const meta = document.createElement('p')
   meta.className = 'text-xs text-muted-foreground'
-  meta.textContent = `${device.is_outdoor ? 'Outdoor' : 'Indoor'} · ${device.status} · ${shortAgo(device.measured_at)}`
+  const placement = device.is_outdoor ? 'Outdoor' : 'Indoor'
+  const details = [reading]
+  if (aqi == null) {
+    // The last reading may be days old, so it isn't shown as the air now.
+    reading.textContent = 'Offline, no recent reading'
+    meta.textContent = `${placement} · last reading ${shortAgo(device.measured_at)}`
+  } else {
+    reading.textContent = `${aqi} US AQI · ${aqiInfo(aqi).label}`
+    const metrics = document.createElement('p')
+    metrics.className = 'text-xs text-muted-foreground'
+    metrics.textContent = `PM2.5 ${formatNumber(device.pm2_5)} µg/m³ · ${formatNumber(device.temperature)}°C`
+    details.push(metrics)
+    meta.textContent = `${placement} · ${device.status} · ${shortAgo(device.measured_at)}`
+  }
   const link = document.createElement('a')
   link.className =
     'inline-block text-sm font-medium text-primary underline-offset-4 hover:underline'
   link.href = appPath(`/devices/${device.id}`)
   link.textContent = 'See readings'
-  root.append(title, reading, metrics, meta, link)
+  root.append(title, ...details, meta, link)
   return root
 }
 
@@ -196,7 +215,8 @@ export function PublicMap({
         cluster: true,
         clusterMaxZoom: 10,
         clusterRadius: 52,
-        clusterProperties: { worst_aqi: ['max', ['get', 'aqi']] },
+        // Offline sensors have a live_aqi of -1, so they never set the color.
+        clusterProperties: { worst_aqi: ['max', ['get', 'live_aqi']] },
       })
       map.addLayer({
         id: 'device-clusters',
@@ -224,10 +244,10 @@ export function PublicMap({
         source: 'devices',
         filter: ['!', ['has', 'point_count']],
         paint: {
-          'circle-color': colorExpression('aqi'),
+          'circle-color': colorExpression('live_aqi'),
           'circle-radius': 38,
           'circle-opacity': ['case', ['==', ['get', 'status'], 'offline'], 0.08, 0.14],
-          'circle-stroke-color': colorExpression('aqi'),
+          'circle-stroke-color': colorExpression('live_aqi'),
           'circle-stroke-opacity': 0.3,
           'circle-stroke-width': 1,
         },
@@ -238,7 +258,7 @@ export function PublicMap({
         source: 'devices',
         filter: ['!', ['has', 'point_count']],
         layout: {
-          'icon-image': iconExpression('aqi'),
+          'icon-image': iconExpression('live_aqi'),
           'icon-size': 2,
           'icon-allow-overlap': true,
         },
@@ -250,13 +270,14 @@ export function PublicMap({
         id: 'device-aqi',
         type: 'symbol',
         source: 'devices',
-        filter: ['!', ['has', 'point_count']],
+        // An offline sensor's marker stays blank instead of showing an old AQI.
+        filter: ['all', ['!', ['has', 'point_count']], ['>=', ['get', 'live_aqi'], 0]],
         layout: {
-          'text-field': ['to-string', ['get', 'aqi']],
+          'text-field': ['to-string', ['get', 'live_aqi']],
           'text-size': 16,
           'text-allow-overlap': true,
         },
-        paint: { 'text-color': labelExpression('aqi') },
+        paint: { 'text-color': labelExpression('live_aqi') },
       })
       layersReady = true
       if (devicesRef.current.length) {

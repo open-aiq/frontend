@@ -14,6 +14,16 @@ function readingTime(device) {
   return Number.isNaN(timestamp) ? 0 : timestamp
 }
 
+// liveAqi is the AQI to show for a map sensor, or null once it's offline.
+// The map endpoint keeps an offline sensor's last reading, which can be
+// days old, so showing it as the air right now would mislead.
+export function liveAqi(device) {
+  return device.status === 'offline' ? null : device.aqi
+}
+
+// Map expressions can't hold null, so `live_aqi` is -1 for an offline sensor.
+export const NO_LIVE_AQI = -1
+
 export function devicesToGeoJSON(devices) {
   return {
     type: 'FeatureCollection',
@@ -21,7 +31,7 @@ export function devicesToGeoJSON(devices) {
       type: 'Feature',
       id: device.id,
       geometry: { type: 'Point', coordinates: [device.lon, device.lat] },
-      properties: { ...device },
+      properties: { ...device, live_aqi: liveAqi(device) ?? NO_LIVE_AQI },
     })),
   }
 }
