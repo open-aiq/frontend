@@ -8,6 +8,7 @@ import {
 } from '@/components/icons.g'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { formatDate } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 // deviceFlags describes a device's visibility and placement: icon, label, and
@@ -24,15 +25,13 @@ function deviceFlags(device) {
 }
 
 function formatLastSeen(value) {
-  if (!value) return 'Not seen yet'
-  const date = new Date(value)
-  if (Number.isNaN(date.getTime())) return 'Not seen yet'
-  return `Last seen ${date.toLocaleString(undefined, {
+  const seen = formatDate(value, {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
-  })}`
+  })
+  return seen ? `Last seen ${seen}` : 'Not seen yet'
 }
 
 // DeviceFacts is the row of bubbles under the readings inside a monitor, each

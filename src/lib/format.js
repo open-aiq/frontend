@@ -23,3 +23,15 @@ export function lastCheckedIn(value, now = Date.now()) {
 export function formatNumber(value, digits = 1) {
   return value == null || Number.isNaN(Number(value)) ? '--' : Number(value).toFixed(digits)
 }
+
+const DATE = { month: 'short', day: 'numeric', year: 'numeric' }
+
+// formatDate shows a timestamp in the viewer's locale, "Jan 5, 2026" by
+// default, or null when it's missing or unreadable. Pass Intl options for
+// another shape, such as a time.
+export function formatDate(value, options = DATE) {
+  if (!value) return null
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return null
+  return date.toLocaleString(undefined, options)
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatNumber, lastCheckedIn, shortAgo } from './format'
+import { formatDate, formatNumber, lastCheckedIn, shortAgo } from './format'
 
 describe('shortAgo', () => {
   const now = Date.parse('2026-11-09T12:00:00Z')
@@ -32,5 +32,16 @@ describe('lastCheckedIn', () => {
 
   it('says it hasn’t checked in when there’s no time', () => {
     expect(lastCheckedIn(null, now)).toBe('hasn’t checked in yet')
+  })
+})
+
+describe('formatDate', () => {
+  it('is null for a missing or unreadable time', () => {
+    expect(formatDate(null)).toBeNull()
+    expect(formatDate('not a date')).toBeNull()
+  })
+
+  it('names the year by default', () => {
+    expect(formatDate('2026-01-05T12:00:00Z')).toContain('2026')
   })
 })
