@@ -1,6 +1,8 @@
+import { Link } from 'react-router-dom'
+
 import { CloudOffIcon } from '@/components/icons.g'
 import { MonitorIllustration } from '@/components/MonitorIllustration'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { cn } from '@/lib/utils'
 
@@ -75,5 +77,25 @@ export function LoadingState({ label = 'Loading', lines = 3, className }) {
         />
       ))}
     </div>
+  )
+}
+
+// DeviceMissingState is what an owner page shows when the monitor in its URL
+// isn't on your account: it was deleted, or the link is out of date.
+export function DeviceMissingState() {
+  return (
+    <EmptyState
+      title="Couldn’t find this monitor"
+      action={
+        <Link
+          to="/app"
+          className={buttonVariants({ variant: 'outline' })}
+        >
+          Back to your monitors
+        </Link>
+      }
+    >
+      It may have been removed, or the link is out of date.
+    </EmptyState>
   )
 }
