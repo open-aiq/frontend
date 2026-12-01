@@ -36,6 +36,7 @@ import {
   DELETE_ACCOUNT_CONFIRMATION,
   clerkErrorMessage,
   isReverificationCancelled,
+  isVerified,
   signInMethodCount,
 } from '@/lib/account'
 import { useApi } from '@/lib/api'
