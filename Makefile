@@ -4,7 +4,7 @@ NPM ?= npm
 RELEASE_BRANCH ?= main
 RELEASE_DIR    ?= release
 
-.PHONY: help init review build prototype\:build preview lint\:check lint\:fix format\:fix format\:check test verify deploy clean release
+.PHONY: help init review build prototype\:build preview lint\:check lint\:fix format\:fix format\:check test verify ci ci\:format ci\:lint ci\:test ci\:build deploy clean release
 
 ## help: Show available commands
 help:
@@ -59,6 +59,27 @@ verify:
 	@$(MAKE) --no-print-directory test
 	@$(MAKE) --no-print-directory build
 
+## ci: Run every CI step, as PRs into main and make release do: ci:format, ci:lint, ci:test, ci:build
+ci:
+	@$(MAKE) --no-print-directory ci:format
+	@$(MAKE) --no-print-directory ci:lint
+	@$(MAKE) --no-print-directory ci:test
+	@$(MAKE) --no-print-directory ci:build
+
+## ci:format: CI step: check formatting with Prettier
+ci\:format:
+	@$(MAKE) --no-print-directory format:check
+
+## ci:lint: CI step: run Oxlint with warnings denied
+ci\:lint:
+	@$(MAKE) --no-print-directory lint:check
+
+## ci:test: CI step: run the Vitest suite
+ci\:test: test
+
+## ci:build: CI step: build the production frontend
+ci\:build: build
+
 ## deploy: Build and deploy the current checkout, with the prototype, to Firebase Hosting
 deploy:
 	bash scripts/deploy.sh
@@ -68,7 +89,9 @@ clean:
 	rm -rf dist/ $(RELEASE_DIR)/
 
 ##.
-## release: Verify, bump, tag, and publish — make release [version=major|minor|patch|1.2.3|1.2.3-rc.1]
+## release: Cut release/vX.Y.Z, tag and draft the GitHub release; its PR into deploy ships it — make release version=<major|minor|patch|x.y.z> info="<1-3 words>" [commit=<sha>]
 release:
-	@RELEASE_BRANCH="$(RELEASE_BRANCH)" RELEASE_VERSION="$(version)" RELEASE_DIR="$(RELEASE_DIR)" \
+	@RELEASE_BRANCH="$(RELEASE_BRANCH)" RELEASE_VERSION="$(version)" RELEASE_INFO="$(info)" RELEASE_COMMIT="$(commit)" \
 		bash scripts/release.sh
+
+include scripts/cd.mk

@@ -1,0 +1,158 @@
+# Release flow around main + deploy. `make release` (scripts/release.sh)
+# runs `make ci`, builds everything on your Mac, pushes release/vX.Y.Z with
+# its tag and drafts the GitHub release. This workflow never builds; it runs
+# the `make cd:*` steps (scripts/cd.sh) to check, publish and deploy:
+#
+#   push release/vX.Y.Z  -> make cd:pr, the PR into deploy
+#   PR into deploy       -> make cd:guard (release-guard, a required check on
+#                           deploy)
+#   merge into deploy    -> make cd:publish, cd:deploy (deploy.yml), cd:docs,
+#                           cd:cleanup, then cd:backmerge merges deploy back
+#                           into main with "[skip ci]", so CI doesn't run
+#                           again (not when the deploy branch is first
+#                           created)
+#   PR closed unmerged   -> make cd:discard deletes the draft release and the
+#                           branch; the tag stays, so that version is never
+#                           reused
+#
+# Shared by the backend, frontend, app, device and hardware repositories;
+# keep the copies identical. Each repository's own deploy step is
+# deploy_release in scripts/release.config.sh.
+#
+# Needs the open-aiq release GitHub App: variable RELEASE_APP_ID and secret
+# RELEASE_APP_KEY. Its token opens the PR (so the PR's checks run), reaches
+# the docs repository and pushes the back-merge to main.
+name: Release
+
+on:
+  push:
+    branches: ["release/v*", deploy]
+  pull_request:
+    branches: [deploy]
+    types: [opened, reopened, synchronize, closed]
+
+permissions:
+  contents: write
+
+jobs:
+  open-pr:
+    name: Open the release PR
+    if: github.event_name == 'push' && startsWith(github.ref_name, 'release/v')
+    runs-on: ubuntu-latest
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Open the PR into deploy
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+        run: make cd:pr branch="$GITHUB_REF_NAME"
+
+  release-guard:
+    name: release-guard
+    if: github.event_name == 'pull_request' && github.event.action != 'closed'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Check the release branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: make cd:guard branch="$HEAD_REF" sha="$HEAD_SHA"
+
+  ship:
+    name: Publish the release
+    # Creating the deploy branch is a push too, but there's no release
+    # merge to ship yet.
+    if: >-
+      github.event_name == 'push' && github.ref_name == 'deploy' &&
+      !github.event.created
+    runs-on: ubuntu-latest
+    concurrency: ship
+    outputs:
+      tag: ${{ steps.publish.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: publish
+        name: Publish the draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: make cd:publish
+
+  deploy:
+    needs: ship
+    uses: ./.github/workflows/deploy.yml
+    with:
+      tag: ${{ needs.ship.outputs.tag }}
+    secrets: inherit
+
+  finish:
+    name: Update the docs site and main
+    needs: [ship, deploy]
+    runs-on: ubuntu-latest
+    steps:
+      - id: app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: docs
+      # A second App token, for this repository: it pushes the back-merge.
+      - id: repo-app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          token: ${{ steps.repo-app.outputs.token }}
+      - name: Tell the docs site
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          TAG: ${{ needs.ship.outputs.tag }}
+        run: make cd:docs tag="$TAG"
+      - name: Delete the release branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.ship.outputs.tag }}
+        run: make cd:cleanup tag="$TAG"
+      - name: Merge deploy back into main
+        env:
+          GH_TOKEN: ${{ steps.repo-app.outputs.token }}
+          APP_SLUG: ${{ steps.repo-app.outputs.app-slug }}
+          TAG: ${{ needs.ship.outputs.tag }}
+        run: |
+          user_id="$(gh api "/users/$APP_SLUG%5Bbot%5D" --jq .id)"
+          git config user.name "$APP_SLUG[bot]"
+          git config user.email "$user_id+$APP_SLUG[bot]@users.noreply.github.com"
+          make cd:backmerge tag="$TAG"
+
+  discard:
+    name: Drop the release
+    if: >-
+      github.event_name == 'pull_request' && github.event.action == 'closed' &&
+      !github.event.pull_request.merged &&
+      startsWith(github.event.pull_request.head.ref, 'release/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Delete the draft release and the branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HEAD_REF: ${{ github.event.pull_request.head.ref }}
+        run: make cd:discard branch="$HEAD_REF"

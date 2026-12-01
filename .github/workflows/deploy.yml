@@ -1,0 +1,44 @@
+# Deploy a published release to Firebase Hosting with `make cd:deploy`
+# (deploy_release in scripts/release.config.sh). It ships the release's own
+# frontend-vX.Y.Z.tar.gz (the build plus the prototype) and never builds.
+#
+# release.yml calls this after a release PR merges into deploy. Run it by
+# hand with an older tag to roll back.
+#
+# Needs secret FIREBASE_SERVICE_ACCOUNT: a service account key (JSON) for the
+# open-airiq project with the Firebase Hosting Admin role.
+name: Deploy
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to deploy (an older one rolls back)
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Firebase Hosting
+    runs-on: ubuntu-latest
+    environment: production
+    concurrency: production
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Deploy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: make cd:deploy tag="$TAG"
