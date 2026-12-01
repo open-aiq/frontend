@@ -22,11 +22,11 @@ import { cn } from '@/lib/utils'
 
 // AqiBlock is the compact AQI block on a monitor card.
 export function AqiBlock({ aqi, loading = false, className }) {
-  if (loading) return <Skeleton className={cn('h-34 rounded-[1.25rem]', className)} />
+  if (loading) return <Skeleton className={cn('h-34 rounded-tile', className)} />
   const info = aqiInfo(aqi)
   return (
     <div
-      className={cn('flex h-34 flex-col justify-center rounded-[1.25rem] px-4', className)}
+      className={cn('flex h-34 flex-col justify-center rounded-tile px-4', className)}
       style={{ backgroundColor: info.bg, color: info.fg }}
     >
       <p className="leading-none">
@@ -38,13 +38,34 @@ export function AqiBlock({ aqi, loading = false, className }) {
   )
 }
 
+// AqiBadge is the small round AQI in a list, such as the map's sensor list.
+// Screen readers hear the band name too, since the color alone can't say it.
+export function AqiBadge({ aqi, className }) {
+  const info = aqiInfo(aqi)
+  return (
+    <span
+      className={cn(
+        'grid size-11 shrink-0 place-items-center rounded-full font-semibold tabular-nums',
+        className,
+      )}
+      style={{ backgroundColor: info.bg, color: info.fg }}
+      title={info.label}
+    >
+      <span aria-hidden="true">{aqi ?? '--'}</span>
+      <span className="sr-only">
+        AQI {aqi ?? 'unknown'}, {info.label}
+      </span>
+    </span>
+  )
+}
+
 // AqiTile is the large AQI tile that leads the view inside a monitor.
 function AqiTile({ aqi, caption, loading = false, className }) {
-  if (loading) return <Skeleton className={cn('h-52 rounded-[1.75rem]', className)} />
+  if (loading) return <Skeleton className={cn('h-52 rounded-sheet', className)} />
   const info = aqiInfo(aqi)
   return (
     <div
-      className={cn('rounded-[1.75rem] px-4 pt-6 pb-5 text-center', className)}
+      className={cn('rounded-sheet px-4 pt-6 pb-5 text-center', className)}
       style={{ backgroundColor: info.bg, color: info.fg }}
     >
       <p className="text-7xl leading-none font-medium tracking-tighter tabular-nums">
@@ -76,7 +97,7 @@ function Value({ value, unit, className }) {
   )
 }
 
-const groupClass = 'rounded-[1.25rem] border bg-card text-card-foreground'
+const groupClass = 'rounded-tile border bg-card text-card-foreground'
 
 // InlineMetric puts a small icon beside the value, with the label underneath
 // the value: `icon | value / label`. `large` is for a card with only one metric.
@@ -99,7 +120,7 @@ function InlineMetric({ icon, label, value, unit, large = false }) {
 // ParticulatesGroup is the PM2.5, PM1 and PM10 card. Each column takes two
 // lines: the icon beside the name, then the value.
 function ParticulatesGroup({ current, loading = false, className }) {
-  if (loading) return <Skeleton className={cn('h-20 rounded-[1.25rem]', className)} />
+  if (loading) return <Skeleton className={cn('h-20 rounded-tile', className)} />
   const metrics = [
     { icon: Pm25Icon, label: 'PM2.5', value: formatNumber(current?.pm2_5) },
     { icon: Pm1Icon, label: 'PM1', value: formatNumber(current?.pm1_0) },
@@ -136,7 +157,7 @@ function ParticulatesGroup({ current, loading = false, className }) {
 // FeelsLikeGroup is how warm it feels (the API's heat_index). It has the card
 // to itself, so its number is the larger one.
 function FeelsLikeGroup({ current, loading = false, className }) {
-  if (loading) return <Skeleton className={cn('h-20 rounded-[1.25rem]', className)} />
+  if (loading) return <Skeleton className={cn('h-20 rounded-tile', className)} />
   return (
     <div className={cn(groupClass, 'grid content-center p-3', className)}>
       <InlineMetric
@@ -152,7 +173,7 @@ function FeelsLikeGroup({ current, loading = false, className }) {
 
 // ClimateGroup is the temperature and humidity card.
 function ClimateGroup({ current, loading = false, className }) {
-  if (loading) return <Skeleton className={cn('h-20 rounded-[1.25rem]', className)} />
+  if (loading) return <Skeleton className={cn('h-20 rounded-tile', className)} />
   return (
     <div
       className={cn(

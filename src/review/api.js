@@ -84,6 +84,23 @@ function respond(produce) {
   })
 }
 
+// The name rule the backend checks (device.UpdateDeviceRequest: max=100).
+// Naming a monitor "422" in review mode shows the same error on demand.
+function checkName(name) {
+  if (name == null) return
+  const trimmed = name.trim()
+  if (trimmed !== '422' && [...trimmed].length <= 100) return
+  throw apiErrorFromBody(422, {
+    type: PROBLEM.validation,
+    title: 'Request validation failed',
+    status: 422,
+    detail: 'One or more fields are invalid.',
+    errors: [
+      { in: 'body', name: 'name', code: 'max', detail: 'name must be at most 100 characters' },
+    ],
+  })
+}
+
 function current(id) {
   checkId(id)
   if (!isKnownDevice(id) || !devices.some((device) => device.id === id)) throw deviceNotFound()
@@ -93,6 +110,7 @@ function current(id) {
 
 function history(id, timeline) {
   checkId(id)
+  if (!isKnownDevice(id) || !devices.some((device) => device.id === id)) throw deviceNotFound()
   if (scenario === 'no-data') return []
   return makeHistory(id, timeline)
 }
@@ -106,11 +124,14 @@ export function useApi() {
           checkId(id)
           const index = devices.findIndex((device) => device.id === id)
           if (index < 0) throw deviceNotFound()
+          checkName(patch.name)
           devices[index] = { ...devices[index], ...patch, updated_at: new Date().toISOString() }
           return { ...devices[index] }
         }),
       deleteDevice: (id) =>
         respond(() => {
+          checkId(id)
+          if (!devices.some((device) => device.id === id)) throw deviceNotFound()
           devices = devices.filter((device) => device.id !== id)
           return null
         }),

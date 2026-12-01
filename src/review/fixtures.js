@@ -31,6 +31,7 @@ const SEEDS = [
     outdoor: false,
     public: false,
     location: false,
+    ota: { status: 'update_available', version: '0.6.2' },
   },
   {
     key: 'balcony',
@@ -112,7 +113,7 @@ export function makeDevices() {
     is_outdoor: seed.outdoor,
     is_location_public: seed.location,
     firmware_version: index % 3 === 0 ? '0.6.2' : '0.6.1',
-    ota: null,
+    ota: seed.ota ?? null,
     created_at: iso(created + index * DAY),
     updated_at: iso(Date.now() - index * HOUR),
   }))

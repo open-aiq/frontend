@@ -4,6 +4,7 @@ import { Link, useSearchParams } from 'react-router-dom'
 
 import { PublicHeader } from '@/components/PublicHeader'
 import { PublicMap } from '@/components/PublicMap'
+import { AqiBadge } from '@/components/readings'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -127,31 +128,27 @@ export function PublicMapPage() {
             )}
             <div className="space-y-2">
               {filtered.map((device) => {
-                const info = aqiInfo(device.aqi)
+                const selected = selectedId === device.id
                 return (
                   <button
                     key={device.id}
+                    aria-pressed={selected}
                     onClick={() => {
                       setSelectedId(device.id)
                       setPanelOpen(false)
                     }}
                     className={cn(
                       'w-full rounded-2xl border bg-card p-3 text-left transition hover:bg-accent/60',
-                      selectedId === device.id && 'border-primary ring-2 ring-primary/15',
+                      selected && 'border-primary ring-2 ring-primary/15',
                     )}
                   >
                     <div className="flex items-start gap-3">
-                      <span
-                        className="grid size-11 shrink-0 place-items-center rounded-full font-semibold"
-                        style={{ backgroundColor: info.bg, color: info.fg }}
-                      >
-                        {device.aqi}
-                      </span>
+                      <AqiBadge aqi={device.aqi} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{device.name}</span>
                         <span className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                           <MapPin className="size-3" />
-                          {device.is_outdoor ? 'Outdoor' : 'Indoor'}
+                          {device.is_outdoor ? 'Outdoor' : 'Indoor'} · {aqiInfo(device.aqi).short}
                           <Badge
                             variant="outline"
                             className="ml-auto capitalize"
