@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/select'
 import { usePublicMapDevices } from '@/hooks/usePublicMapDevices'
 import { aqiInfo } from '@/lib/aqi'
-import { filterMapDevices } from '@/lib/map'
+import { filterMapDevices, liveAqi } from '@/lib/map'
 import { cn } from '@/lib/utils'
 
 export function PublicMapPage() {
@@ -143,12 +143,13 @@ export function PublicMapPage() {
                     )}
                   >
                     <div className="flex items-start gap-3">
-                      <AqiBadge aqi={device.aqi} />
+                      <AqiBadge aqi={liveAqi(device)} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-medium">{device.name}</span>
                         <span className="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
                           <MapPin className="size-3" />
-                          {device.is_outdoor ? 'Outdoor' : 'Indoor'} · {aqiInfo(device.aqi).short}
+                          {device.is_outdoor ? 'Outdoor' : 'Indoor'} ·{' '}
+                          {aqiInfo(liveAqi(device)).short}
                           <Badge
                             variant="outline"
                             className="ml-auto capitalize"

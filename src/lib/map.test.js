@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { devicesToGeoJSON, filterMapDevices, nextMapState, uniqueMapDevices } from '@/lib/map'
+import {
+  devicesToGeoJSON,
+  filterMapDevices,
+  liveAqi,
+  NO_LIVE_AQI,
+  nextMapState,
+  uniqueMapDevices,
+} from '@/lib/map'
 
 const devices = [
   {
@@ -30,8 +37,21 @@ describe('devicesToGeoJSON', () => {
     expect(data.features[0]).toMatchObject({
       id: 'one',
       geometry: { coordinates: [67.01, 24.86] },
-      properties: { aqi: 80 },
+      properties: { aqi: 80, live_aqi: 80 },
     })
+  })
+
+  it('gives an offline sensor no live AQI, keeping its last one', () => {
+    const offline = devicesToGeoJSON(devices).features[1].properties
+    expect(offline).toMatchObject({ aqi: 120, live_aqi: NO_LIVE_AQI })
+  })
+})
+
+describe('liveAqi', () => {
+  it('is the AQI while online and null once offline', () => {
+    expect(liveAqi(devices[0])).toBe(80)
+    expect(liveAqi(devices[1])).toBeNull()
+    expect(liveAqi({ ...devices[0], aqi: 0 })).toBe(0)
   })
 })
 
