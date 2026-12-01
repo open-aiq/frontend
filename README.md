@@ -76,15 +76,14 @@ at `../app` (or set `APP_DIR`). `make deploy` runs it for you. The switch page i
 `prototype/index.html`. For plain `<a href>` links to the dashboard’s own pages, use `appPath()`
 from `src/lib/paths.js` so they keep working under that base path.
 
-`make deploy` builds and deploys your checkout directly, for the rare case you need it, and
-requires an authenticated Firebase CLI with access to the configured project. Releases deploy
-through Actions instead.
+`make deploy` builds and deploys your checkout directly, for the rare case you need it, and requires
+an authenticated Firebase CLI with access to the configured project. Releases deploy through Actions
+instead.
 
 ### Releases
 
-`main` only takes PRs, and nothing on it ships by itself. A release is a
-branch: `make release` cuts `release/vX.Y.Z`, and merging its PR into `deploy`
-ships it.
+`main` only takes PRs, and nothing on it ships by itself. A release is a branch: `make release` cuts
+`release/vX.Y.Z`, and merging its PR into `deploy` ships it.
 
 ```sh
 make release version=patch info="Social card"
@@ -93,43 +92,34 @@ make release version=0.4.7 info="Social card" commit=abc1234   # an older commit
 
 Everything is built on your Mac:
 
-1. **Checks.** You're on `main`, the commit is on `origin/main` and holds
-   everything already on `deploy`, the version is new and higher, and its
-   major.minor is in the docs
-   [version registry](https://docs.air-iq.net/versions.json). A new major or
-   minor has to be registered there first. `info` is the 1-3 word label on the
-   releases page.
-2. **A release branch.** A temporary worktree at that commit, on
-   `release/vX.Y.Z`, with `deploy` merged in so the PR merges cleanly. Your
-   checkout and its uncommitted work aren't touched.
-3. **Build.** `package.json` and `package-lock.json` get the new version, then
-   `make ci`, then the production build plus the prototype (from the app
-   checkout at `../app`, or `APP_DIR`), packed as `frontend-vX.Y.Z.tar.gz`.
-4. **Tag and draft.** One commit, `Release vX.Y.Z: <info>`, and an annotated
-   tag. Branch and tag are pushed together, and a draft GitHub release gets
-   the files plus `SHA256SUMS`.
+1. **Checks.** You're on `main`, the commit is on `origin/main` and holds everything already on
+   `deploy`, the version is new and higher, and its major.minor is in the docs
+   [version registry](https://docs.air-iq.net/versions.json). A new major or minor has to be
+   registered there first. `info` is the 1-3 word label on the releases page.
+2. **A release branch.** A temporary worktree at that commit, on `release/vX.Y.Z`, with `deploy`
+   merged in so the PR merges cleanly. Your checkout and its uncommitted work aren't touched.
+3. **Build.** `package.json` and `package-lock.json` get the new version, then `make ci`, then the
+   production build plus the prototype (from the app checkout at `../app`, or `APP_DIR`), packed as
+   `frontend-vX.Y.Z.tar.gz`.
+4. **Tag and draft.** One commit, `Release vX.Y.Z: <info>`, and an annotated tag. Branch and tag are
+   pushed together, and a draft GitHub release gets the files plus `SHA256SUMS`.
 
-Actions then opens the PR into `deploy`, and its `release-guard` check makes
-sure it's a clean release. Merge it with **Create a merge commit**: that
-publishes the release, deploys that exact tarball to Firebase Hosting (it
-never rebuilds), and tells the docs site, which lists the release with its
-label. To drop a release, close the PR instead; the tag stays, so the next
-release takes a higher version. To roll back, run the **Deploy** workflow with
-an older tag.
+Actions then opens the PR into `deploy`, and its `release-guard` check makes sure it's a clean
+release. Merge it with **Create a merge commit**: that publishes the release, deploys that exact
+tarball to Firebase Hosting (it never rebuilds), and tells the docs site, which lists the release
+with its label. To drop a release, close the PR instead; the tag stays, so the next release takes a
+higher version. To roll back, run the **Deploy** workflow with an older tag.
 
-Every stage runs through make, so Actions and your Mac run the same
-thing. `make ci` is what every PR into `main` has to pass
-(`make ci:<step>` runs one step), and `make release` runs it too. After
-the tag, Actions runs the `make cd:*` targets from
-[`scripts/cd.mk`](scripts/cd.mk); `make help` lists them.
+Every stage runs through make, so Actions and your Mac run the same thing. `make ci` is what every
+PR into `main` has to pass (`make ci:<step>` runs one step), and `make release` runs it too. After
+the tag, Actions runs the `make cd:*` targets from [`scripts/cd.mk`](scripts/cd.mk); `make help`
+lists them.
 
-Once a release ships, Actions merges `deploy` back into `main`
-(`make cd:backmerge`), so `main` has the release commit and the next
-release merges cleanly. Its message carries `[skip ci]`, so CI doesn't run
-again on code it already checked.
+Once a release ships, Actions merges `deploy` back into `main` (`make cd:backmerge`), so `main` has
+the release commit and the next release merges cleanly. Its message carries `[skip ci]`, so CI
+doesn't run again on code it already checked.
 
-`DRY_RUN=1 make release ...` runs every step up to the tag, then throws it
-away. [`scripts/release.sh`](scripts/release.sh) is the same in every Open AIQ
-repository; this one's settings and build steps are in
-[`scripts/release.config.sh`](scripts/release.config.sh). It needs an
-authenticated [`gh`](https://cli.github.com) CLI.
+`DRY_RUN=1 make release ...` runs every step up to the tag, then throws it away.
+[`scripts/release.sh`](scripts/release.sh) is the same in every Open AIQ repository; this one's
+settings and build steps are in [`scripts/release.config.sh`](scripts/release.config.sh). It needs
+an authenticated [`gh`](https://cli.github.com) CLI.

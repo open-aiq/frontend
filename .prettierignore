@@ -4,3 +4,5 @@ package-lock.json
 src/styles/tokens.css
 src/lib/aqi-bands.g.js
 src/components/icons.g.jsx
+# Shared with the other Open AIQ repos; keep the copies identical
+.github/workflows/release.yml
