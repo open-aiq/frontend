@@ -47,7 +47,7 @@ Run `make help` for every command. The npm scripts still work; the Makefile wrap
 commands match the backend, app and firmware repositories.
 
 ```sh
-make init          # npm ci
+make init          # check Node (.nvmrc), then npm ci
 make review        # the real app with mock data, for visual review
 make verify        # format-check, lint, test, build
 make prototype:build  # the web and mobile prototype into dist/prototype/
