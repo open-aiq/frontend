@@ -35,9 +35,10 @@ jobs:
       - run: make ci:test
       - run: make ci:build
 
-  # After a push to main passes, the docs site checks that every code
-  # reference it makes into this repository still resolves on main
-  # (docs: make refs:check), so a rename shows up before the next release.
+  # After a push to main passes, ping the docs site. Its code-push handler
+  # (docs .github/workflows/refs.yml) checks that every code reference it
+  # makes into this repository still resolves, so a rename shows up before
+  # the next release. A missed ping never fails CI.
   notify-docs:
     name: Ask the docs site to check its code references
     needs: ci
@@ -45,6 +46,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - id: docs-app
+        continue-on-error: true
         uses: actions/create-github-app-token@v2
         with:
           app-id: ${{ vars.RELEASE_APP_ID }}
@@ -52,14 +54,13 @@ jobs:
           owner: ${{ github.repository_owner }}
           repositories: docs
       - name: Send code-push to open-aiq/docs
-        # A missed ping isn't a CI failure; the nightly docs build checks too.
+        if: steps.docs-app.outcome == 'success'
         continue-on-error: true
         env:
           GH_TOKEN: ${{ steps.docs-app.outputs.token }}
           OWNER: ${{ github.repository_owner }}
-          REPO: ${{ github.event.repository.name }}
         run: |
           gh api "repos/$OWNER/docs/dispatches" \
             --raw-field event_type=code-push \
-            --raw-field "client_payload[repo]=$REPO" \
+            --raw-field "client_payload[component]=frontend" \
             --raw-field "client_payload[sha]=$GITHUB_SHA"
