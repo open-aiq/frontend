@@ -44,6 +44,7 @@ jobs:
     needs: ci
     if: github.event_name == 'push' && github.ref_name == 'main'
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - id: docs-app
         continue-on-error: true
@@ -53,6 +54,7 @@ jobs:
           private-key: ${{ secrets.RELEASE_APP_KEY }}
           owner: ${{ github.repository_owner }}
           repositories: docs
+          permission-contents: write
       - name: Send code-push to open-aiq/docs
         if: steps.docs-app.outcome == 'success'
         continue-on-error: true
