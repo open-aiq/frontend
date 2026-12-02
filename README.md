@@ -50,8 +50,8 @@ commands match the backend, app and firmware repositories.
 make init          # check Node (.nvmrc), then npm ci
 make review        # the real app with mock data, for visual review
 make verify        # format-check, lint, test, build
-make prototype:build  # the web and mobile prototype into dist/prototype/
-make deploy        # production build + prototype + firebase deploy --only hosting
+make prototype:build  # the web half of the prototype into dist-prototype/
+make deploy        # production build + firebase deploy --only hosting
 ```
 
 There's no live dev server against a backend. The production Clerk key only works on the production
@@ -65,16 +65,18 @@ To see the server's name error, rename a monitor to `422`. Production builds nev
 `src/review/`. `make test` also renders every page with these mocks (in jsdom), so a page that
 crashes fails the tests.
 
-I also host review mode at [`/prototype/`](https://open.air-iq.net/prototype/), next to the mobile
-app's gallery, so anyone can try both without signing in. One switch at the top flips between Web
-and Mobile, and the **Screen** dropdown beside it opens a page on the active one: dashboard pages on
-Web, and the app's real screens on mock data on Mobile (the app reads `?screen=<key>`). The URL hash
-keeps your place, so you can link to `#web`, `#mobile`, or a screen such as `#web/account` or
-`#mobile/account`. `make prototype:build` builds it: review mode with the `/prototype/web/` base
-path, plus `make gallery:web` from the app repository, which needs Flutter and the app checked out
-at `../app` (or set `APP_DIR`). `make deploy` runs it for you. The switch page itself is
-`prototype/index.html`. For plain `<a href>` links to the dashboard’s own pages, use `appPath()`
-from `src/lib/paths.js` so they keep working under that base path.
+I also host review mode in the [prototype](https://docs.air-iq.net/prototype/) on the docs site,
+next to the mobile app's gallery, so anyone can try both without signing in. One switch at the top
+flips between Web and Mobile, and the **Screen** dropdown beside it opens a page on the active one:
+dashboard pages on Web, and the app's real screens on mock data on Mobile (the app reads
+`?screen=<key>`). The URL hash keeps your place, so you can link to `#web`, `#mobile`, or a screen
+such as `#web/account` or `#mobile/account`. `make prototype:build` builds the web half: review mode
+with the `/prototype/web/` base path, plus a copy of `index.html` for each page, since GitHub Pages
+has no rewrites. Each release attaches it as `prototype-web-vX.Y.Z.tar.gz`, the app's releases
+attach the mobile half, and the docs site downloads the latest of both when it builds. The switch
+page itself lives in the docs repository, at `public/prototype/index.html`. For plain `<a href>`
+links to the dashboard’s own pages, use `appPath()` from `src/lib/paths.js` so they keep working
+under that base path.
 
 `make deploy` builds and deploys your checkout directly, for the rare case you need it, and requires
 an authenticated Firebase CLI with access to the configured project. Releases deploy through Actions
@@ -99,8 +101,8 @@ Everything is built on your Mac:
 2. **A release branch.** A temporary worktree at that commit, on `release/vX.Y.Z`, with `deploy`
    merged in so the PR merges cleanly. Your checkout and its uncommitted work aren't touched.
 3. **Build.** `package.json` and `package-lock.json` get the new version, then `make ci`, then the
-   production build plus the prototype (from the app checkout at `../app`, or `APP_DIR`), packed as
-   `frontend-vX.Y.Z.tar.gz`.
+   production build, packed as `frontend-vX.Y.Z.tar.gz`, and the web prototype, packed as
+   `prototype-web-vX.Y.Z.tar.gz`.
 4. **Tag and draft.** One commit, `Release vX.Y.Z: <info>`, and an annotated tag. Branch and tag are
    pushed together, and a draft GitHub release gets the files plus `SHA256SUMS`.
 

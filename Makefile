@@ -43,8 +43,8 @@ review:
 build:
 	$(NPM) run build
 
-## prototype:build: Build the web and mobile prototype into dist/prototype/ (needs Flutter and ../app)
-prototype\:build: build
+## prototype:build: Build the web half of the docs-hosted prototype into dist-prototype/
+prototype\:build:
 	$(NPM) run build:prototype
 
 ## preview: Serve the production build locally (public pages only; sign-in needs the deployed domain)
@@ -104,7 +104,7 @@ ci\:test: test
 ## ci:build: CI step: build the production frontend
 ci\:build: build
 
-## deploy: Build and deploy the current checkout, with the prototype, to Firebase Hosting
+## deploy: Build and deploy the current checkout to Firebase Hosting
 deploy:
 	bash scripts/deploy.sh
 

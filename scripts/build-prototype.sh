@@ -1,40 +1,35 @@
 #!/usr/bin/env bash
-# Build the hosted prototype into dist/prototype/, served at /prototype/:
+# Build the web half of the hosted prototype into dist-prototype/: the
+# dashboard in review mode (mock data, no sign-in) with the /prototype/web/
+# base path.
 #
-#   dist/prototype/index.html  the page with the Web | Mobile switch and the
-#                              Screen picker (#web/<screen>, #mobile/<screen>)
-#   dist/prototype/web/        the dashboard in review mode (mock data, no sign-in)
-#   dist/prototype/mobile/     the app's gallery and its screens on mock data
-#                              (?screen=<key>), built for the web from ../app
+# The docs site hosts the prototype at https://docs.air-iq.net/prototype/.
+# Each release attaches this folder as prototype-web-vX.Y.Z.tar.gz, and the
+# docs' `make prototype:sync` downloads it next to the app's mobile half and
+# the switch page (docs/public/prototype/index.html).
 #
-# Run it after `npm run build`, which empties dist/.
+# GitHub Pages has no rewrites, so every page the prototype links to gets its
+# own copy of index.html: the fixed routes, plus each review monitor's pages.
 set -euo pipefail
 
-die() {
-	echo "error: $*" >&2
-	exit 1
-}
-
 cd "$(dirname "$0")/.."
-APP_DIR="${APP_DIR:-../app}"
-OUT=dist/prototype
+OUT="${OUT:-dist-prototype}"
 
-[ -d dist ] || die "dist/ not found. Run 'npm run build' first."
-[ -f "$APP_DIR/pubspec.yaml" ] ||
-	die "The mobile app isn't at $APP_DIR. Clone open-aiq/app next to this repository, or set APP_DIR."
-command -v flutter >/dev/null 2>&1 ||
-	die "Flutter not found. The mobile half of the prototype needs it: https://docs.flutter.dev/get-started/install"
+echo "==> Building the web prototype into $OUT"
+npx vite build --mode review --base=/prototype/web/ --outDir "$OUT" --emptyOutDir
 
-echo "==> Building the web prototype"
-npx vite build --mode review --base=/prototype/web/ --outDir "$OUT/web" --emptyOutDir
+echo "==> Adding a page for each route"
+routes="app app/account map public sign-in sign-up playground version"
+for id in $(grep -rhoE '[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}' src/review | sort -u); do
+	routes="$routes app/devices/$id app/devices/$id/settings devices/$id public/devices/$id"
+done
+for route in $routes; do
+	mkdir -p "$OUT/$route"
+	cp "$OUT/index.html" "$OUT/$route/index.html"
+done
 
-echo "==> Building the mobile prototype"
-make -C "$APP_DIR" gallery:web BASE_HREF=/prototype/mobile/ GALLERY_WEB_DIR=build/gallery_web
-rm -rf "$OUT/mobile"
-cp -R "$APP_DIR/build/gallery_web" "$OUT/mobile"
-
-echo "==> Adding the switch page"
-cp prototype/index.html "$OUT/index.html"
+# The switch page on the docs site loads web/tokens.css, so its colors match
+# this build.
 cp src/styles/tokens.css "$OUT/tokens.css"
 
-echo "==> Prototype ready in $OUT"
+echo "==> Web prototype ready in $OUT"

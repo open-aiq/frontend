@@ -2,15 +2,14 @@
   "hosting": {
     "public": "dist",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
+    "redirects": [
+      {
+        "source": "/prototype{,/**}",
+        "destination": "https://docs.air-iq.net/prototype/",
+        "type": 301
+      }
+    ],
     "rewrites": [
-      {
-        "source": "/prototype/web/**",
-        "destination": "/prototype/web/index.html"
-      },
-      {
-        "source": "/prototype/mobile/**",
-        "destination": "/prototype/mobile/index.html"
-      },
       {
         "source": "**",
         "destination": "/index.html"
