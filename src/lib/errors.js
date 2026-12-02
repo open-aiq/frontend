@@ -8,7 +8,7 @@ const DOCS_BASE = 'https://docs.air-iq.net/reference/errors/#'
 // The problem types the dashboard tells apart. Each value is the type URL
 // the backend sends; the anchor is the code in the error catalog.
 export const PROBLEM = Object.freeze({
-  // 404: the device doesn't exist or isn't yours.
+  // 404: Resource not found (the backend's generic not-found problem).
   notFound: `${DOCS_BASE}not-found`,
   // 404: the device exists but hasn't reported a reading yet.
   noReadings: `${DOCS_BASE}no-readings`,
