@@ -15,6 +15,7 @@ import { LandingPage } from './LandingPage'
 import { NotFoundPage } from './NotFoundPage'
 import { PublicDevicePage } from './PublicDevicePage'
 import { PublicMapPage } from './PublicMapPage'
+import { VersionPage } from './VersionPage'
 
 vi.mock('maplibre-gl', () => {
   class Stub {
@@ -67,6 +68,7 @@ const PAGES = [
     DeviceSettingsPage,
     'Back garden',
   ],
+  ['version', '/version', '/version', VersionPage, 'v0.0.0-review'],
   ['not found', '*', '/nowhere', NotFoundPage, /not found|couldn’t find/i],
 ]
 

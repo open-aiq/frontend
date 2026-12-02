@@ -164,6 +164,10 @@ export function getPublicDeviceHistorical(id, timeline) {
   return respond(() => history(id, timeline))
 }
 
+export function getBackendVersion() {
+  return respond(() => 'v0.0.0-review')
+}
+
 export function listPublicMapDevices() {
   return respond(() =>
     scenario === 'empty' || scenario === 'no-data'
