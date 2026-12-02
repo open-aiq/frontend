@@ -1,0 +1,14 @@
+# Puts new issues in this repo on the roadmap board, in Triage. The work is
+# done by open-aiq/.github's add-to-board.yml; every repo has this same file.
+name: Board
+
+on:
+  issues:
+    types: [opened, reopened, transferred]
+
+permissions: {}
+
+jobs:
+  board:
+    uses: open-aiq/.github/.github/workflows/add-to-board.yml@main
+    secrets: inherit
