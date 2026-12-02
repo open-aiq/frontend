@@ -34,6 +34,9 @@ const PublicDevicePage = lazy(() =>
 const PublicMapPage = lazy(() =>
   import('@/pages/PublicMapPage').then(({ PublicMapPage }) => ({ default: PublicMapPage })),
 )
+const VersionPage = lazy(() =>
+  import('@/pages/VersionPage').then(({ VersionPage }) => ({ default: VersionPage })),
+)
 
 // The visual playground exists only in review mode (`make review`). The mode
 // check is static, so production builds drop it entirely.
@@ -124,6 +127,10 @@ export default function App() {
             <Route
               path="/devices/:id"
               element={<PublicDevicePage />}
+            />
+            <Route
+              path="/version"
+              element={<VersionPage />}
             />
             <Route
               path="/public"

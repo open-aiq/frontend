@@ -91,6 +91,10 @@ export async function getPublicDeviceHistorical(id, timeline) {
       .data ?? []
   )
 }
+// The release the backend was built from, e.g. "v0.4.4".
+export async function getBackendVersion() {
+  return (await request('/version')).data.version
+}
 export async function listPublicMapDevices() {
   return (await request('/public/map/devices')).data ?? []
 }
