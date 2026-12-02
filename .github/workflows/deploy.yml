@@ -1,6 +1,6 @@
 # Deploy a published release to Firebase Hosting with `make cd:deploy`
 # (deploy_release in scripts/release.config.sh). It ships the release's own
-# frontend-vX.Y.Z.tar.gz (the build plus the prototype) and never builds.
+# frontend-vX.Y.Z.tar.gz and never builds.
 #
 # release.yml calls this after a release PR merges into deploy. Run it by
 # hand with an older tag to roll back.

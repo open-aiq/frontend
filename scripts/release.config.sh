@@ -1,21 +1,16 @@
 # shellcheck shell=bash
 # Frontend settings for scripts/release.sh (sourced, not run).
 #
-# Release file: frontend-vX.Y.Z.tar.gz, the production build plus the hosted
-# prototype at /prototype/, ready for `firebase deploy`. The deploy workflow
-# ships exactly this file; it never builds.
+# Release files:
+#   frontend-vX.Y.Z.tar.gz        the production build, ready for
+#                                 `firebase deploy`. The deploy workflow ships
+#                                 exactly this file; it never builds.
+#   prototype-web-vX.Y.Z.tar.gz   review mode for the hosted prototype, served
+#                                 by the docs site at /prototype/web/ (docs
+#                                 `make prototype:sync` downloads it)
 
 COMPONENT=frontend
 VERSION_FILES="package.json package-lock.json"
-# The prototype's mobile half is built from the app checkout next to this one.
-APP_DIR="${APP_DIR:-}"
-
-preflight_extra() {
-	APP_DIR="${APP_DIR:-$(cd .. && pwd)/app}"
-	[ -f "$APP_DIR/pubspec.yaml" ] ||
-		die "the prototype needs the app checkout at $APP_DIR (or set APP_DIR)"
-	command -v flutter >/dev/null 2>&1 || die "Flutter not found; the prototype needs it"
-}
 
 prepare_worktree() {
 	echo "==> Installing dependencies in the worktree"
@@ -29,8 +24,9 @@ bump_version() {
 build_artifacts() {
 	local next="$1" out="$2"
 	npm run build
-	APP_DIR="$APP_DIR" bash scripts/build-prototype.sh
 	tar -czf "$out/frontend-$next.tar.gz" -C dist .
+	OUT=dist-prototype bash scripts/build-prototype.sh
+	tar -czf "$out/prototype-web-$next.tar.gz" -C dist-prototype .
 }
 
 # make cd:deploy: ship the release's own frontend-vX.Y.Z.tar.gz to Firebase
