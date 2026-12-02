@@ -25,7 +25,7 @@ cd\:guard:
 cd\:publish:
 	@bash scripts/cd.sh publish
 
-## cd:deploy: Deploy a published release; an older tag rolls back — make cd:deploy tag=vX.Y.Z
+## cd:deploy: Deploy a published release tag — make cd:deploy tag=vX.Y.Z
 cd\:deploy:
 	@bash scripts/cd.sh deploy "$(tag)"
 
