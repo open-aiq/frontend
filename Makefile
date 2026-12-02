@@ -1,10 +1,12 @@
 NPM ?= npm
+# Node version for local work and CI; workflows read .nvmrc too.
+NODE_PIN := $(shell cat .nvmrc)
 
 # Release configuration.
 RELEASE_BRANCH ?= main
 RELEASE_DIR    ?= release
 
-.PHONY: help init review build prototype\:build preview lint\:check lint\:fix format\:fix format\:check test verify ci ci\:format ci\:lint ci\:test ci\:build deploy clean release
+.PHONY: help init node\:check review build prototype\:build preview lint\:check lint\:fix format\:fix format\:check test verify ci ci\:node ci\:format ci\:lint ci\:test ci\:build deploy clean release
 
 ## help: Show available commands
 help:
@@ -12,9 +14,26 @@ help:
 	@echo ""
 	@sed -n 's/^## //p' $(MAKEFILE_LIST) | awk '{ i = index($$0, ": "); if (i) printf "  %-20s %s\n", substr($$0, 1, i - 1), substr($$0, i + 2); else print "" }'
 
-## init: Install the exact dependencies from package-lock.json
+## init: Check the Node version, then install the exact dependencies from package-lock.json
 init:
+	@$(MAKE) --no-print-directory node:check
 	$(NPM) ci
+
+## node:check: Check the installed Node is the one .nvmrc pins
+node\:check:
+	@have="$$(node --version 2>/dev/null)"; have="$${have#v}"; \
+	if [ "$$have" = "$(NODE_PIN)" ]; then echo "Node $$have, as pinned."; exit 0; fi; \
+	if [ -z "$$have" ]; then \
+		echo "error: Node $(NODE_PIN) is needed (pinned in .nvmrc), but node isn't installed."; \
+	else \
+		echo "error: Node $(NODE_PIN) is needed (pinned in .nvmrc), but node is $$have."; \
+	fi; \
+	echo "Install it, then run make init again:"; \
+	echo "  mise (recommended): mise settings add idiomatic_version_file_enable_tools node && mise install"; \
+	echo "  nvm:                nvm install"; \
+	echo "  or download it:     https://nodejs.org/en/download"; \
+	echo "mise and nvm both read .nvmrc. To move to a new Node, change .nvmrc."; \
+	exit 1
 
 ## review: Run the dashboard with mock data for visual review (no backend or sign-in needed)
 review:
@@ -59,12 +78,17 @@ verify:
 	@$(MAKE) --no-print-directory test
 	@$(MAKE) --no-print-directory build
 
-## ci: Run every CI step, as PRs into main and make release do: ci:format, ci:lint, ci:test, ci:build
+## ci: Run every CI step, as PRs into main and make release do: ci:node, ci:format, ci:lint, ci:test, ci:build
 ci:
+	@$(MAKE) --no-print-directory ci:node
 	@$(MAKE) --no-print-directory ci:format
 	@$(MAKE) --no-print-directory ci:lint
 	@$(MAKE) --no-print-directory ci:test
 	@$(MAKE) --no-print-directory ci:build
+
+## ci:node: CI step: check the installed Node is the pinned one
+ci\:node:
+	@$(MAKE) --no-print-directory node:check
 
 ## ci:format: CI step: check formatting with Prettier
 ci\:format:
