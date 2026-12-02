@@ -5,12 +5,18 @@
 
 const DOCS_BASE = 'https://docs.air-iq.net/reference/errors/#'
 
-export const PROBLEM = {
+// The problem types the dashboard tells apart. Each value is the type URL
+// the backend sends; the anchor is the code in the error catalog.
+export const PROBLEM = Object.freeze({
+  // 404: the device doesn't exist or isn't yours.
   notFound: `${DOCS_BASE}not-found`,
+  // 404: the device exists but hasn't reported a reading yet.
   noReadings: `${DOCS_BASE}no-readings`,
+  // 422: a path, query or body field failed validation.
   validation: `${DOCS_BASE}validation-error`,
+  // 500: the server failed.
   internal: `${DOCS_BASE}internal-error`,
-}
+})
 
 // errorKind sorts a failed request into:
 // - 'no-readings': the device exists but hasn't reported yet.
