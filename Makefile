@@ -73,6 +73,7 @@ test:
 
 ## readme:check: Check README.md is the docs-site stub (markdownlint + scripts/readme-template.mjs)
 readme\:check:
+	@test -f README.md || (echo "README.md is missing" >&2; exit 1)
 	$(NPM) run readme:check
 
 ## verify: Run format:check, lint:check, readme:check, test and build
