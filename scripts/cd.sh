@@ -4,6 +4,8 @@
 # Run them through make (scripts/cd.mk); release.yml and deploy.yml do.
 #
 #   pr <branch>          open the PR from release/vX.Y.Z into deploy
+#   preview <branch>     rebuild the docs site, so an open release PR's tag
+#                        shows on the releases page as Unreleased
 #   guard <branch> <sha> check a PR into deploy is a release from make release
 #   publish              publish the draft release for the merge on deploy
 #                        (HEAD); prints its tag
@@ -89,6 +91,16 @@ open_pr() {
 	gh pr create --base "$DEPLOY_BRANCH" --head "$branch" \
 		--title "Release $tag: $info" --body-file "$body"
 	rm -f "$body"
+}
+
+preview() {
+	local branch="$1" owner
+	need preview "$branch" "branch=release/vX.Y.Z"
+	owner="${GITHUB_REPOSITORY_OWNER:-$(gh repo view --json owner --jq .owner.login)}"
+	jq -n --arg component "$COMPONENT" --arg tag "${branch#release/}" \
+		'{event_type: "release-pr", client_payload: {component: $component, tag: $tag}}' |
+		gh api "repos/$owner/docs/dispatches" --input -
+	echo "Asked the docs site to rebuild for $COMPONENT ${branch#release/}"
 }
 
 guard() {
@@ -235,6 +247,7 @@ command="${1:-}"
 shift || true
 case "$command" in
 	pr) open_pr "${1:-}" ;;
+	preview) preview "${1:-}" ;;
 	guard) guard "${1:-}" "${2:-}" ;;
 	publish) publish ;;
 	deploy) deploy "${1:-}" ;;
@@ -243,5 +256,5 @@ case "$command" in
 	backmerge) backmerge "${1:-}" ;;
 	discard) discard "${1:-}" ;;
 	ship) ship ;;
-	*) die "usage: scripts/cd.sh pr|guard|publish|deploy|docs|cleanup|backmerge|discard|ship" ;;
+	*) die "usage: scripts/cd.sh pr|preview|guard|publish|deploy|docs|cleanup|backmerge|discard|ship" ;;
 esac

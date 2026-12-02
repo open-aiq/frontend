@@ -4,6 +4,8 @@
 # the `make cd:*` steps (scripts/cd.sh) to check, publish and deploy:
 #
 #   push release/vX.Y.Z  -> make cd:pr, the PR into deploy
+#                           then cd:preview rebuilds the docs site, so
+#                           the tag shows there as Unreleased
 #   PR into deploy       -> make cd:guard (release-guard, a required check on
 #                           deploy)
 #   merge into deploy    -> make cd:publish, cd:deploy (deploy.yml), cd:docs,
@@ -52,6 +54,21 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token }}
         run: make cd:pr branch="$GITHUB_REF_NAME"
+      # A second App token, for the docs repository: it asks the docs site to
+      # rebuild, so the releases page lists the tag while the PR is open.
+      - id: docs-app
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: docs
+      - name: Show the release on the docs site
+        # The PR is open either way; the nightly docs build catches up.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.docs-app.outputs.token }}
+        run: make cd:preview branch="$GITHUB_REF_NAME"
 
   release-guard:
     name: release-guard
