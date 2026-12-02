@@ -32,7 +32,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import { DOCUMENTATION_URL, ORGANIZATION_URL } from '@/config'
+import { DOCUMENTATION_URL, ORGANIZATION_URL, PROTOTYPE_URL } from '@/config'
 import { appPath } from '@/lib/paths'
 import { cn } from '@/lib/utils'
 
@@ -121,7 +121,7 @@ function SignedInMenu() {
           <MenuLink href={ORGANIZATION_URL}>
             <GitHubIcon /> View code
           </MenuLink>
-          <MenuLink href="/prototype/">
+          <MenuLink href={PROTOTYPE_URL}>
             <FlaskConical /> Prototype
           </MenuLink>
           <DropdownMenuSeparator />

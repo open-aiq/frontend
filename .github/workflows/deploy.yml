@@ -1,6 +1,6 @@
 # Deploy a published release to Firebase Hosting with `make cd:deploy`
 # (deploy_release in scripts/release.config.sh). It ships the release's own
-# frontend-vX.Y.Z.tar.gz (the build plus the prototype) and never builds.
+# frontend-vX.Y.Z.tar.gz and never builds.
 #
 # release.yml calls this after a release PR merges into deploy. Run it by
 # hand with an older tag to roll back.
@@ -35,7 +35,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 24
+          node-version-file: .nvmrc
       - name: Deploy
         env:
           GH_TOKEN: ${{ github.token }}
