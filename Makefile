@@ -6,7 +6,7 @@ NODE_PIN := $(shell cat .nvmrc)
 RELEASE_BRANCH ?= main
 RELEASE_DIR    ?= release
 
-.PHONY: help init node\:check review build prototype\:build preview lint\:check lint\:fix format\:fix format\:check test verify ci ci\:node ci\:format ci\:lint ci\:test ci\:build deploy clean release
+.PHONY: help init node\:check review build prototype\:build preview lint\:check lint\:fix format\:fix format\:check readme\:check test verify ci ci\:node ci\:format ci\:lint ci\:readme ci\:test ci\:build deploy clean release
 
 ## help: Show available commands
 help:
@@ -71,18 +71,25 @@ format\:check:
 test:
 	$(NPM) test
 
-## verify: Run format:check, lint:check, test and build
+## readme:check: Check README.md is the docs-site stub (markdownlint + scripts/readme-template.mjs)
+readme\:check:
+	@test -f README.md || (echo "README.md is missing" >&2; exit 1)
+	$(NPM) run readme:check
+
+## verify: Run format:check, lint:check, readme:check, test and build
 verify:
 	@$(MAKE) --no-print-directory format:check
 	@$(MAKE) --no-print-directory lint:check
+	@$(MAKE) --no-print-directory readme:check
 	@$(MAKE) --no-print-directory test
 	@$(MAKE) --no-print-directory build
 
-## ci: Run every CI step, as PRs into main and make release do: ci:node, ci:format, ci:lint, ci:test, ci:build
+## ci: Run every CI step, as PRs into main and make release do: ci:node, ci:format, ci:lint, ci:readme, ci:test, ci:build
 ci:
 	@$(MAKE) --no-print-directory ci:node
 	@$(MAKE) --no-print-directory ci:format
 	@$(MAKE) --no-print-directory ci:lint
+	@$(MAKE) --no-print-directory ci:readme
 	@$(MAKE) --no-print-directory ci:test
 	@$(MAKE) --no-print-directory ci:build
 
@@ -97,6 +104,10 @@ ci\:format:
 ## ci:lint: CI step: run Oxlint with warnings denied
 ci\:lint:
 	@$(MAKE) --no-print-directory lint:check
+
+## ci:readme: CI step: check README.md is the docs-site stub
+ci\:readme:
+	@$(MAKE) --no-print-directory readme:check
 
 ## ci:test: CI step: run the Vitest suite
 ci\:test: test

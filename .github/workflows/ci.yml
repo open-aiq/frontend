@@ -1,6 +1,7 @@
 # Checks every PR into main with `make ci`, the same steps `make release`
 # runs before it builds. Each step is its own make target, so a failure
-# points at it; run `make ci:<step>` to repeat one locally.
+# points at it; run `make ci:<step>` to repeat one locally. On a push to
+# main it then pings the docs site (code-push) to recheck its code links.
 name: CI
 
 on:
@@ -30,5 +31,38 @@ jobs:
       - run: make init
       - run: make ci:format
       - run: make ci:lint
+      - run: make ci:readme
       - run: make ci:test
       - run: make ci:build
+
+  # After a push to main passes, ping the docs site. Its code-push handler
+  # (docs .github/workflows/refs.yml) checks that every code reference it
+  # makes into this repository still resolves, so a rename shows up before
+  # the next release. A missed ping never fails CI.
+  notify-docs:
+    name: Ask the docs site to check its code references
+    needs: ci
+    if: github.event_name == 'push' && github.ref_name == 'main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - id: docs-app
+        continue-on-error: true
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ vars.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_KEY }}
+          owner: ${{ github.repository_owner }}
+          repositories: docs
+          permission-contents: write
+      - name: Send code-push to open-aiq/docs
+        if: steps.docs-app.outcome == 'success'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.docs-app.outputs.token }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          gh api "repos/$OWNER/docs/dispatches" \
+            --raw-field event_type=code-push \
+            --raw-field "client_payload[component]=frontend" \
+            --raw-field "client_payload[sha]=$GITHUB_SHA"
