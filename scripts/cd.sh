@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 #
 # cd.sh — the steps that ship a release after `make release` pushed it.
-# Run them through make (scripts/cd.mk); release.yml and deploy.yml do.
+# Run them through make (scripts/cd.mk); release-pr.yml, release.yml and
+# deploy.yml do.
 #
 #   pr <branch>          open the PR from release/vX.Y.Z into deploy
 #   preview <branch>     rebuild the docs site, so an open release PR's tag
