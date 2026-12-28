@@ -25,6 +25,19 @@
 # RELEASE_APP_KEY. Its token opens the PR (so the PR's checks run), reaches
 # the docs repository and pushes the back-merge to main.
 name: Release
+run-name: >-
+  ${{
+    github.event_name == 'push' && (
+      github.ref_name == 'deploy'
+      && format('3. Publish and deploy · {0}', github.sha)
+      || format('1. Open release PR · {0}', github.ref_name)
+    )
+    || github.event.action != 'closed'
+    && format('2. Check release PR · {0}', github.event.pull_request.title)
+    || github.event.pull_request.merged
+    && format('Skipped: only deletes unmerged releases · {0}', github.event.pull_request.title)
+    || format('Deleting unmerged release · {0}', github.event.pull_request.title)
+  }}
 
 on:
   push:
@@ -158,7 +171,7 @@ jobs:
           make cd:backmerge tag="$TAG"
 
   discard:
-    name: Drop the release
+    name: Delete unmerged release
     if: >-
       github.event_name == 'pull_request' && github.event.action == 'closed' &&
       !github.event.pull_request.merged &&
