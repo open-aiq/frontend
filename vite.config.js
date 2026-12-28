@@ -47,8 +47,12 @@ export default defineConfig(({ mode }) => ({
   },
   test: {
     projects: [
-      // Pure logic in src/lib, run in Node against the real modules.
-      { extends: true, test: { name: 'unit', include: ['src/**/*.test.js'] } },
+      // Pure logic in src/lib (and the repo's own scripts), run in Node
+      // against the real modules.
+      {
+        extends: true,
+        test: { name: 'unit', include: ['src/**/*.test.js', 'scripts/**/*.test.js'] },
+      },
       // Smoke tests render each page in jsdom with the review mocks.
       {
         extends: false,
