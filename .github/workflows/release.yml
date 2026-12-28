@@ -3,9 +3,7 @@
 # its tag and drafts the GitHub release. This workflow never builds; it runs
 # the `make cd:*` steps (scripts/cd.sh) to check, publish and deploy:
 #
-#   push release/vX.Y.Z  -> make cd:pr, the PR into deploy
-#                           then cd:preview rebuilds the docs site, so
-#                           the tag shows there as Unreleased
+#   push release/vX.Y.Z  -> release-pr.yml opens the PR into deploy
 #   PR into deploy       -> make cd:guard (release-guard, a required check on
 #                           deploy)
 #   merge into deploy    -> make cd:publish, cd:deploy (deploy.yml), cd:docs,
@@ -22,16 +20,13 @@
 # deploy_release in scripts/release.config.sh.
 #
 # Needs the open-aiq release GitHub App: variable RELEASE_APP_ID and secret
-# RELEASE_APP_KEY. Its token opens the PR (so the PR's checks run), reaches
-# the docs repository and pushes the back-merge to main.
+# RELEASE_APP_KEY. Its token reaches the docs repository and pushes the
+# back-merge to main.
 name: Release
 run-name: >-
   ${{
-    github.event_name == 'push' && (
-      github.ref_name == 'deploy'
-      && format('3. Publish and deploy · {0}', github.sha)
-      || format('1. Open release PR · {0}', github.ref_name)
-    )
+    github.event_name == 'push'
+    && format('3. Publish and deploy · {0}', github.sha)
     || github.event.action != 'closed'
     && format('2. Check release PR · {0}', github.event.pull_request.title)
     || github.event.pull_request.merged
@@ -41,7 +36,7 @@ run-name: >-
 
 on:
   push:
-    branches: ["release/v*", deploy]
+    branches: [deploy]
   pull_request:
     branches: [deploy]
     types: [opened, reopened, synchronize, closed]
@@ -50,45 +45,12 @@ permissions:
   contents: write
 
 jobs:
-  open-pr:
-    name: Open the release PR
-    if: github.event_name == 'push' && startsWith(github.ref_name, 'release/v')
-    runs-on: ubuntu-latest
-    steps:
-      - id: app
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ vars.RELEASE_APP_ID }}
-          private-key: ${{ secrets.RELEASE_APP_KEY }}
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - name: Open the PR into deploy
-        env:
-          GH_TOKEN: ${{ steps.app.outputs.token }}
-        run: make cd:pr branch="$GITHUB_REF_NAME"
-      # A second App token, for the docs repository: it asks the docs site to
-      # rebuild, so the releases page lists the tag while the PR is open.
-      - id: docs-app
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ vars.RELEASE_APP_ID }}
-          private-key: ${{ secrets.RELEASE_APP_KEY }}
-          owner: ${{ github.repository_owner }}
-          repositories: docs
-      - name: Show the release on the docs site
-        # The PR is open either way; the nightly docs build catches up.
-        continue-on-error: true
-        env:
-          GH_TOKEN: ${{ steps.docs-app.outputs.token }}
-        run: make cd:preview branch="$GITHUB_REF_NAME"
-
   release-guard:
     name: release-guard
     if: github.event_name == 'pull_request' && github.event.action != 'closed'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           ref: ${{ github.event.pull_request.head.sha }}
@@ -104,14 +66,13 @@ jobs:
     # Creating the deploy branch is a push too, but there's no release
     # merge to ship yet.
     if: >-
-      github.event_name == 'push' && github.ref_name == 'deploy' &&
-      !github.event.created
+      github.event_name == 'push' && !github.event.created
     runs-on: ubuntu-latest
     concurrency: ship
     outputs:
       tag: ${{ steps.publish.outputs.tag }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
       - id: publish
@@ -133,7 +94,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - id: app
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ vars.RELEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_APP_KEY }}
@@ -141,11 +102,11 @@ jobs:
           repositories: docs
       # A second App token, for this repository: it pushes the back-merge.
       - id: repo-app
-        uses: actions/create-github-app-token@v2
+        uses: actions/create-github-app-token@v3
         with:
           app-id: ${{ vars.RELEASE_APP_ID }}
           private-key: ${{ secrets.RELEASE_APP_KEY }}
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           token: ${{ steps.repo-app.outputs.token }}
@@ -178,7 +139,7 @@ jobs:
       startsWith(github.event.pull_request.head.ref, 'release/v')
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.head.sha }}
       - name: Delete the draft release and the branch
