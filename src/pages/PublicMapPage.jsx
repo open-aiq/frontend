@@ -64,8 +64,8 @@ export function PublicMapPage() {
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
                 className="pl-9"
-                placeholder="Search sensors"
-                aria-label="Search public sensors"
+                placeholder="Search sensors or cities"
+                aria-label="Search public sensors by name or city"
               />
             </div>
             <div
@@ -181,6 +181,7 @@ export function PublicMapPage() {
           state={map.state}
           error={map.error}
           retry={map.retry}
+          city={searchParams.get('city')}
           selectedId={selectedId}
           onSelect={setSelectedId}
           className="min-h-0 h-full"
