@@ -60,7 +60,8 @@ export function AqiBadge({ aqi, className }) {
 }
 
 // AqiTile is the large AQI tile that leads the view inside a monitor.
-function AqiTile({ aqi, caption, loading = false, className }) {
+// `children` go first, for a backdrop behind the text.
+export function AqiTile({ aqi, caption, loading = false, className, children }) {
   if (loading) return <Skeleton className={cn('h-52 rounded-sheet', className)} />
   const info = aqiInfo(aqi)
   return (
@@ -68,6 +69,7 @@ function AqiTile({ aqi, caption, loading = false, className }) {
       className={cn('rounded-sheet px-4 pt-6 pb-5 text-center', className)}
       style={{ backgroundColor: info.bg, color: info.fg }}
     >
+      {children}
       <p className="text-7xl leading-none font-medium tracking-tighter tabular-nums">
         {aqi ?? '--'}
       </p>

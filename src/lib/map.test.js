@@ -1,11 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  averageLabel,
   devicesToGeoJSON,
   filterMapDevices,
+  groupByCity,
+  groupTitle,
   liveAqi,
   NO_LIVE_AQI,
   nextMapState,
+  placeName,
+  summarizeDevices,
   uniqueMapDevices,
 } from '@/lib/map'
 
@@ -103,5 +108,114 @@ describe('nextMapState', () => {
       state: 'error',
       error: 'Failed to fetch',
     })
+  })
+})
+
+const monitor = (id, aqi, extra = {}) => ({
+  id,
+  name: id,
+  aqi,
+  pm2_5: aqi / 4,
+  temperature: 20,
+  is_outdoor: true,
+  status: 'online',
+  city: 'Sydney',
+  country: 'AU',
+  ...extra,
+})
+const indoor = { is_outdoor: false }
+const offline = { status: 'offline' }
+
+describe('summarizeDevices', () => {
+  it('averages live outdoor monitors and keeps the range', () => {
+    const group = [monitor('a', 32), monitor('b', 172), monitor('c', 300, offline)]
+    expect(summarizeDevices(group)).toMatchObject({
+      used: 2,
+      placement: 'outdoor',
+      aqi: 102,
+      pm2_5: 25.5,
+      min: 32,
+      max: 172,
+    })
+  })
+
+  it('leaves indoor monitors out when an outdoor one is live', () => {
+    expect(summarizeDevices([monitor('a', 40), monitor('b', 200, indoor)]).aqi).toBe(40)
+  })
+
+  it('falls back to indoor monitors, and says so', () => {
+    const group = [monitor('a', 40, offline), monitor('b', 60, indoor), monitor('c', 80, indoor)]
+    expect(summarizeDevices(group)).toMatchObject({ used: 2, placement: 'indoor', aqi: 70 })
+  })
+
+  it('has no reading when everything is offline', () => {
+    expect(summarizeDevices([monitor('a', 40, offline)])).toMatchObject({ used: 0, aqi: null })
+    expect(summarizeDevices([])).toMatchObject({ used: 0, aqi: null })
+  })
+
+  it('counts a real 0 AQI', () => {
+    expect(summarizeDevices([monitor('a', 0), monitor('b', 10)]).aqi).toBe(5)
+  })
+})
+
+describe('bubble sums', () => {
+  // MapLibre adds these up per bubble; the average must match summarizeDevices.
+  it.each([
+    ['mixed', [monitor('a', 32), monitor('b', 172), monitor('c', 90, indoor)]],
+    ['indoor only', [monitor('a', 61, indoor), monitor('b', 80, indoor)]],
+    ['one offline', [monitor('a', 32), monitor('b', 300, offline)]],
+  ])('give the same average: %s', (_name, group) => {
+    const total = (field) =>
+      devicesToGeoJSON(group).features.reduce((sum, item) => sum + item.properties[field], 0)
+    const kind = total('outdoor_live') ? 'outdoor' : 'indoor'
+    expect(Math.round(total(`${kind}_aqi`) / total(`${kind}_live`))).toBe(
+      summarizeDevices(group).aqi,
+    )
+  })
+})
+
+describe('averageLabel', () => {
+  it('says what the average stands on', () => {
+    expect(averageLabel(summarizeDevices([monitor('a', 32), monitor('b', 172)]))).toBe(
+      'Average of 2 live outdoor monitors · AQI 32–172',
+    )
+    expect(averageLabel(summarizeDevices([monitor('a', 32)]))).toBe('From 1 live outdoor monitor')
+    expect(averageLabel(summarizeDevices([]))).toBe('No live outdoor monitor right now')
+  })
+})
+
+describe('groupByCity', () => {
+  it('puts the city with the most live outdoor monitors first', () => {
+    const hobart = { city: 'Hobart' }
+    const cities = groupByCity([
+      monitor('a', 40, { ...hobart, ...indoor }),
+      monitor('b', 50, { ...hobart, ...offline }),
+      monitor('c', 60),
+      monitor('d', 70, { city: undefined, country: undefined }),
+    ])
+    expect(cities.map((city) => city.key)).toEqual(['Sydney,AU', 'Hobart,AU'])
+    expect(cities[1].summary.aqi).toBeNull()
+  })
+
+  it('keeps cities with the same name apart by country', () => {
+    expect(groupByCity([monitor('a', 40), monitor('b', 50, { country: 'CA' })])).toHaveLength(2)
+  })
+})
+
+describe('names', () => {
+  it('names a bubble by its city only when they share one', () => {
+    expect(groupTitle([monitor('a', 1), monitor('b', 2)])).toBe('Sydney · 2 monitors')
+    expect(groupTitle([monitor('a', 1), monitor('b', 2, { city: 'Hobart' })])).toBe('2 monitors')
+  })
+
+  it('spells out the country', () => {
+    expect(placeName({ city: 'Sydney', country: 'AU' })).toBe('Sydney, Australia')
+  })
+})
+
+describe('filterMapDevices by city', () => {
+  it('finds monitors by city name', () => {
+    const list = [monitor('a', 40), monitor('b', 50, { city: 'Hobart' })]
+    expect(filterMapDevices(list, { query: 'hob' }).map((device) => device.id)).toEqual(['b'])
   })
 })

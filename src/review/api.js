@@ -10,6 +10,7 @@ import { ApiError, apiErrorFromBody } from '../lib/api.js'
 import { PROBLEM } from '../lib/errors.js'
 import {
   hasReadings,
+  isCommunityDevice,
   isKnownDevice,
   makeCurrent,
   makeDevices,
@@ -101,16 +102,21 @@ function checkName(name) {
   })
 }
 
+// Your own monitors go away once deleted; other people's stay.
+function isReachable(id) {
+  return isCommunityDevice(id) || (isKnownDevice(id) && devices.some((device) => device.id === id))
+}
+
 function current(id) {
   checkId(id)
-  if (!isKnownDevice(id) || !devices.some((device) => device.id === id)) throw deviceNotFound()
+  if (!isReachable(id)) throw deviceNotFound()
   if (scenario === 'no-data' || !hasReadings(id)) throw noReadings()
   return makeCurrent(id, { offline: scenario === 'offline' })
 }
 
 function history(id, timeline) {
   checkId(id)
-  if (!isKnownDevice(id) || !devices.some((device) => device.id === id)) throw deviceNotFound()
+  if (!isReachable(id)) throw deviceNotFound()
   if (scenario === 'no-data') return []
   return makeHistory(id, timeline)
 }

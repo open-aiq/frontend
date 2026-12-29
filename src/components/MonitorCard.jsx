@@ -14,7 +14,8 @@ import { formatNumber, shortAgo } from '@/lib/format'
 import { hasRecentReadings } from '@/lib/readings'
 import { cn } from '@/lib/utils'
 
-function Stat({ icon: Icon, label, value, unit, loading }) {
+// Stat is one reading: an icon, then the value over its label.
+export function Stat({ icon: Icon, label, value, unit, loading }) {
   if (loading) {
     return (
       <div className="flex items-center gap-2.5">
@@ -40,7 +41,8 @@ function Stat({ icon: Icon, label, value, unit, loading }) {
   )
 }
 
-function StatusLine({ online, seen, unavailable }) {
+// StatusLine is online or offline as an icon, then when it was last seen.
+export function StatusLine({ online, seen, unavailable }) {
   const Icon = online ? OnlineIcon : OfflineIcon
   return (
     <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
@@ -50,6 +52,36 @@ function StatusLine({ online, seen, unavailable }) {
       />
       {unavailable ? 'Unavailable' : shortAgo(seen)}
     </span>
+  )
+}
+
+// ReadingRow is the AQI block with temperature and PM2.5 beside it. A null
+// reading shows as "--". Set `--aqi-height` to make the block shorter.
+export function ReadingRow({ aqi, temperature, pm25, loading = false, className }) {
+  return (
+    <div className={cn('grid grid-cols-[5fr_4fr] items-center gap-4.5', className)}>
+      <AqiBlock
+        aqi={aqi}
+        loading={loading}
+        className="h-(--aqi-height,8.5rem)"
+      />
+      <div className="grid gap-5">
+        <Stat
+          icon={TemperatureIcon}
+          label="Temperature"
+          value={formatNumber(temperature)}
+          unit="°C"
+          loading={loading}
+        />
+        <Stat
+          icon={Pm25Icon}
+          label="PM2.5"
+          value={formatNumber(pm25)}
+          unit="µg/m³"
+          loading={loading}
+        />
+      </div>
+    </div>
   )
 }
 
@@ -143,28 +175,12 @@ export function MonitorCard({
           </span>
         )}
       </header>
-      <div className="grid grid-cols-[5fr_4fr] items-center gap-4.5">
-        <AqiBlock
-          aqi={hasData ? current.aqi : null}
-          loading={loading}
-        />
-        <div className="grid gap-5">
-          <Stat
-            icon={TemperatureIcon}
-            label="Temperature"
-            value={hasData ? formatNumber(current.temperature) : '--'}
-            unit="°C"
-            loading={loading}
-          />
-          <Stat
-            icon={Pm25Icon}
-            label="PM2.5"
-            value={hasData ? formatNumber(current.pm2_5) : '--'}
-            unit="µg/m³"
-            loading={loading}
-          />
-        </div>
-      </div>
+      <ReadingRow
+        aqi={hasData ? current.aqi : null}
+        temperature={hasData ? current.temperature : null}
+        pm25={hasData ? current.pm2_5 : null}
+        loading={loading}
+      />
     </article>
   )
 }

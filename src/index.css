@@ -131,22 +131,27 @@
   font: inherit;
 }
 
-.maplibregl-popup-content {
+/* MapLibre's own stylesheet loads later, with the map, so these need the extra
+   class to win. */
+.maplibregl-map .maplibregl-popup-content {
   border: 1px solid var(--border);
-  border-radius: 1rem;
-  padding: 0.75rem;
+  border-radius: var(--aiq-radius-card);
+  padding: 0;
   background: var(--popover);
   color: var(--popover-foreground);
   box-shadow: var(--shadow-hover);
 }
 
-.maplibregl-popup-tip {
+.maplibregl-map .maplibregl-popup-tip {
   border-top-color: var(--popover) !important;
   border-bottom-color: var(--popover) !important;
 }
 
-.maplibregl-popup-close-button {
-  color: var(--muted-foreground);
+.map-card {
+  display: flex;
+  flex-direction: column;
+  width: min(19rem, calc(100vw - 4.5rem));
+  outline: none;
 }
 
 /* Everything holds still when you've asked for less motion. */
