@@ -1,7 +1,7 @@
 // Smoke tests: each page renders with the review mocks (src/review/) and gets
 // past its loading state without throwing. The map itself needs WebGL, so
 // MapLibre is stubbed; everything around it is real.
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -102,5 +102,25 @@ describe('public map overlay', () => {
   it('says nobody shares a sensor yet when there are none', () => {
     render(<PublicMap devices={[]} />)
     expect(screen.getByText('No shared sensors here yet')).toBeTruthy()
+  })
+})
+
+describe('city air on the landing page', () => {
+  it('opens on the city with the most live monitors and switches to the map', async () => {
+    render(
+      <MemoryRouter>
+        <LandingPage />
+      </MemoryRouter>,
+    )
+    expect(
+      await screen.findByText(
+        'Average of 3 live outdoor monitors · AQI 32–172',
+        {},
+        { timeout: 3000 },
+      ),
+    ).toBeTruthy()
+    expect(screen.getByText('See full map').getAttribute('href')).toBe('/map?city=Lahore%2CPK')
+    fireEvent.click(screen.getByRole('button', { name: 'Map' }))
+    expect(screen.getByRole('region', { name: 'Map of public Open AIQ sensors' })).toBeTruthy()
   })
 })

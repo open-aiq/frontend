@@ -1,13 +1,12 @@
 import { ArrowRight, BookOpen, Database, Map, RadioTower, Share2 } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
+import { CityAir } from '@/components/CityAir'
 import { PublicHeader } from '@/components/PublicHeader'
-import { PublicMap } from '@/components/PublicMap'
 import { GitHubIcon } from '@/components/GitHubIcon'
 import { MonitorIllustration } from '@/components/MonitorIllustration'
 import { buttonVariants } from '@/components/ui/button'
 import { DOCUMENTATION_URL, ORGANIZATION_URL } from '@/config'
-import { cn } from '@/lib/utils'
 import { usePublicMapDevices } from '@/hooks/usePublicMapDevices'
 
 const STEPS = [
@@ -61,23 +60,7 @@ export function LandingPage() {
                 </Link>
               </div>
             </div>
-            <div className="relative overflow-hidden p-2 surface-raised">
-              <PublicMap
-                {...map}
-                compact
-                className="h-[390px] rounded-lg"
-              />
-              <Link
-                className={cn(
-                  buttonVariants({ variant: 'secondary' }),
-                  'absolute right-5 bottom-5 z-10 shadow-lift',
-                )}
-                to="/map"
-                aria-label="Open the full community air map"
-              >
-                Open full map <ArrowRight />
-              </Link>
-            </div>
+            <CityAir map={map} />
           </div>
         </section>
 

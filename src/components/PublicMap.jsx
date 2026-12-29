@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   LngLatBounds,
   Map as MapLibreMap,
@@ -9,18 +10,31 @@ import {
 import maplibreWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url'
 import 'maplibre-gl/dist/maplibre-gl.css'
 
+import { MapBubbleCard, MapDeviceCard } from '@/components/MapCard'
 import { EmptyState, ErrorState, LoadingState } from '@/components/states'
-import { aqiInfo } from '@/lib/aqi'
-import { appPath } from '@/lib/paths'
 import { BANDS, UNKNOWN } from '@/lib/aqi-bands.g'
-import { formatNumber, shortAgo } from '@/lib/format'
-import { devicesToGeoJSON, liveAqi } from '@/lib/map'
+import { cityKey, devicesToGeoJSON, NO_LIVE_AQI } from '@/lib/map'
 import { cn } from '@/lib/utils'
 
 const WORLD_CENTER = [20, 20]
 const OPENFREEMAP_STYLE = 'https://tiles.openfreemap.org/styles/liberty'
 const MAX_PRIVACY_ZOOM = 12
 const DEVICE_ICON_SIZE = 64
+// Close enough to tell a city's monitors apart.
+const CLOSE_ZOOM = MAX_PRIVACY_ZOOM - 1
+
+// A font the default map style serves. MapLibre's own default isn't there.
+const MARKER_FONT = ['Noto Sans Bold']
+
+const BUBBLE_RADIUS = 24
+// The count badge sits on the bubble's bottom-right edge.
+const BADGE_OFFSET = [18, 18]
+const CLICKABLE = ['device-clusters', 'cluster-badge', 'device-points']
+
+// The card opens above its marker. It leaves room for the marker below it and
+// a margin above, however short the map is.
+const CARD_MAX_HEIGHT = 440
+const CARD_ROOM = 110
 
 // The loading, error and empty states float over the map in a small card, and
 // let clicks through to the map around it.
@@ -36,36 +50,52 @@ function styleUrl() {
   return import.meta.env.VITE_MAP_STYLE_URL || OPENFREEMAP_STYLE
 }
 
-// A MapLibre step expression that picks a value per AQI band. The breakpoints
-// come from BANDS, so the map can't drift from the band tokens. A negative
-// value (an offline sensor, see `live_aqi`) gets `unknown` instead.
-function bandExpression(property, pick, unknown) {
+// A MapLibre step expression that picks a value per AQI band for `aqi`, itself
+// an expression. The breakpoints come from BANDS, so the map can't drift from
+// the band tokens. A negative AQI (nothing live, see `live_aqi`) gets
+// `unknown` instead.
+function bandExpression(aqi, pick, unknown) {
   return [
     'case',
-    ['<', ['get', property], 0],
+    ['<', aqi, 0],
     unknown,
     [
       'step',
-      ['get', property],
+      aqi,
       pick(BANDS[0], 0),
       ...BANDS.slice(1).flatMap((band, index) => [BANDS[index].max + 1, pick(band, index + 1)]),
     ],
   ]
 }
 
-// Colors each device by its AQI band, or gray once it's offline.
-function colorExpression(property) {
-  return bandExpression(property, (band) => band.bg, UNKNOWN.bg)
+const LIVE_AQI = ['get', 'live_aqi']
+
+// A bubble's average AQI, by the same rule as summarizeDevices: live outdoor
+// monitors if there are any, else live indoor ones, else nothing.
+const AVERAGE_AQI = [
+  'case',
+  ['>', ['get', 'outdoor_live'], 0],
+  ['round', ['/', ['get', 'outdoor_aqi'], ['get', 'outdoor_live']]],
+  ['>', ['get', 'indoor_live'], 0],
+  ['round', ['/', ['get', 'indoor_aqi'], ['get', 'indoor_live']]],
+  NO_LIVE_AQI,
+]
+
+const sum = (property) => ['+', ['get', property]]
+
+// Colors a marker by its AQI band, or gray when nothing is live.
+function colorExpression(aqi) {
+  return bandExpression(aqi, (band) => band.bg, UNKNOWN.bg)
 }
 
 // The band's own text tone, the token pairing for anything drawn on its fill.
 // Band fills don't change with the theme, so neither do these labels.
-function labelExpression(property) {
-  return bandExpression(property, (band) => band.fg, UNKNOWN.fg)
+function labelExpression(aqi) {
+  return bandExpression(aqi, (band) => band.fg, UNKNOWN.fg)
 }
 
-function iconExpression(property) {
-  return bandExpression(property, (_band, index) => `device-${index}`, 'device-offline')
+function iconExpression(aqi) {
+  return bandExpression(aqi, (_band, index) => `device-${index}`, 'device-offline')
 }
 
 // themeColor reads a design token from the page, e.g. themeColor('card').
@@ -127,49 +157,41 @@ function paintOutlines(map) {
   })
   if (map.getLayer('device-clusters')) {
     map.setPaintProperty('device-clusters', 'circle-stroke-color', outline)
+    map.setPaintProperty('cluster-badge', 'circle-color', outline)
+    map.setPaintProperty('cluster-badge', 'circle-stroke-color', themeColor('border', '#d9cbb8'))
+    map.setPaintProperty('cluster-count', 'text-color', themeColor('foreground', '#3b2716'))
   }
 }
 
-function popupContent(device) {
-  const root = document.createElement('article')
-  root.className = 'space-y-2 p-1'
-  const title = document.createElement('h3')
-  title.className = 'font-semibold'
-  title.textContent = device.name
-  const aqi = liveAqi(device)
-  const reading = document.createElement('p')
-  reading.className = 'text-sm'
-  const meta = document.createElement('p')
-  meta.className = 'text-xs text-muted-foreground'
-  const placement = device.is_outdoor ? 'Outdoor' : 'Indoor'
-  const details = [reading]
-  if (aqi == null) {
-    // The last reading may be days old, so it isn't shown as the air now.
-    reading.textContent = 'Offline, no recent reading'
-    meta.textContent = `${placement} · last reading ${shortAgo(device.measured_at)}`
-  } else {
-    reading.textContent = `${aqi} US AQI · ${aqiInfo(aqi).label}`
-    const metrics = document.createElement('p')
-    metrics.className = 'text-xs text-muted-foreground'
-    metrics.textContent = `PM2.5 ${formatNumber(device.pm2_5)} µg/m³ · ${formatNumber(device.temperature)}°C`
-    details.push(metrics)
-    meta.textContent = `${placement} · ${device.status} · ${shortAgo(device.measured_at)}`
-  }
-  const link = document.createElement('a')
-  link.className =
-    'inline-block text-sm font-medium text-primary underline-offset-4 hover:underline'
-  link.href = appPath(`/devices/${device.id}`)
-  link.textContent = 'See readings'
-  root.append(title, ...details, meta, link)
-  return root
+// The card's own element. React renders into it, and MapLibre places it.
+function createCardNode() {
+  const node = document.createElement('div')
+  node.className = 'map-card'
+  node.tabIndex = -1
+  node.setAttribute('role', 'dialog')
+  node.setAttribute('aria-label', 'Monitor details')
+  return node
 }
 
+function fitTo(map, devices, { compact, duration }) {
+  const bounds = new LngLatBounds()
+  devices.forEach((device) => bounds.extend([device.lon, device.lat]))
+  // The attribution line covers the bottom edge of a small map.
+  const padding = compact ? { top: 50, left: 50, right: 50, bottom: 80 } : 80
+  map.fitBounds(bounds, { padding, maxZoom: CLOSE_ZOOM, duration })
+}
+
+// PublicMap draws the shared monitors. Nearby ones join into a bubble with
+// their average AQI and a count. `city` (a cityKey) frames that city's
+// monitors; `selectedId` moves to one monitor and opens its card. Closing the
+// card calls `onSelect(null)`.
 export function PublicMap({
   devices,
   filtered = false,
   state = 'ready',
   error,
   retry,
+  city,
   selectedId,
   onSelect,
   compact = false,
@@ -177,19 +199,86 @@ export function PublicMap({
 }) {
   const containerRef = useRef(null)
   const mapRef = useRef(null)
-  const popupRef = useRef(null)
-  const fittedRef = useRef(false)
-  const devicesRef = useRef(devices)
-  const geojsonRef = useRef(null)
-  const onSelectRef = useRef(onSelect)
-  const deviceIndex = useMemo(
-    () => new Map(devices.map((device) => [device.id, device])),
-    [devices],
-  )
+  const readyRef = useRef(false)
+  // What's been framed so far: a city's key, or 'all'.
+  const framedRef = useRef(null)
+  const shownIdRef = useRef(null)
+  // The open card: `{ ids, lngLat, zoom, bubble }`, or null.
+  const [open, setOpen] = useState(null)
+  const openRef = useRef(null)
+  const [cardNode] = useState(createCardNode)
   const geojson = useMemo(() => devicesToGeoJSON(devices), [devices])
-  devicesRef.current = devices
-  geojsonRef.current = geojson
-  onSelectRef.current = onSelect
+  const latest = useRef({})
+  latest.current = { devices, geojson, city, selectedId, onSelect }
+
+  const show = useCallback((next) => {
+    openRef.current = next
+    setOpen(next)
+  }, [])
+
+  const close = useCallback(() => {
+    if (!openRef.current) return
+    show(null)
+    shownIdRef.current = null
+    latest.current.onSelect?.(null)
+    mapRef.current?.getCanvas().focus({ preventScroll: true })
+  }, [show])
+
+  // Opens a card, moving its marker low enough for the card to fit above it.
+  const reveal = useCallback(
+    (next, zoom) => {
+      const map = mapRef.current
+      const height = map.getContainer().clientHeight
+      cardNode.style.maxHeight = `${Math.min(CARD_MAX_HEIGHT, height - CARD_ROOM)}px`
+      show(next)
+      map.easeTo({
+        center: next.lngLat,
+        offset: [0, Math.max(0, Math.min(height / 2 - 60, 200))],
+        ...(zoom == null ? {} : { zoom }),
+      })
+    },
+    [cardNode, show],
+  )
+
+  const openDevice = useCallback(
+    (device, zoom) => {
+      shownIdRef.current = device.id
+      reveal({ ids: [device.id], lngLat: [device.lon, device.lat], bubble: false }, zoom)
+    },
+    [reveal],
+  )
+
+  const pickDevice = useCallback(
+    (device) => {
+      openDevice(device)
+      latest.current.onSelect?.(device.id)
+    },
+    [openDevice],
+  )
+
+  // Brings the map in line with the props. Safe to call again on every
+  // refresh: it only moves when the city or the selection is new.
+  const sync = useCallback(() => {
+    const map = mapRef.current
+    if (!map || !readyRef.current) return
+    const now = latest.current
+    map.getSource('devices').setData(now.geojson)
+
+    const inCity = now.city ? now.devices.filter((device) => cityKey(device) === now.city) : []
+    const frame = inCity.length ? now.city : 'all'
+    const targets = inCity.length ? inCity : now.devices
+    // Filters can empty the city, so losing it never moves the map back.
+    if (targets.length && framedRef.current !== frame && !(framedRef.current && frame === 'all')) {
+      fitTo(map, targets, { compact, duration: framedRef.current ? 600 : 0 })
+      framedRef.current = frame
+    }
+
+    if (now.selectedId && now.selectedId !== shownIdRef.current) {
+      const selected = now.devices.find((device) => device.id === now.selectedId)
+      if (selected) openDevice(selected, Math.max(map.getZoom(), CLOSE_ZOOM))
+    }
+  }, [compact, openDevice])
+
   const mapStyle = styleUrl()
 
   useEffect(() => {
@@ -206,17 +295,22 @@ export function PublicMap({
     resizeObserver.observe(containerRef.current)
     mapRef.current = map
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
-    let layersReady = false
     map.on('load', () => {
       paintOutlines(map)
       map.addSource('devices', {
         type: 'geojson',
-        data: geojsonRef.current,
+        data: latest.current.geojson,
         cluster: true,
-        clusterMaxZoom: 10,
+        // Monitors at the same spot can't be told apart at any zoom, so they
+        // stay a bubble all the way in and its card lists them.
+        clusterMaxZoom: MAX_PRIVACY_ZOOM,
         clusterRadius: 52,
-        // Offline sensors have a live_aqi of -1, so they never set the color.
-        clusterProperties: { worst_aqi: ['max', ['get', 'live_aqi']] },
+        clusterProperties: {
+          outdoor_live: sum('outdoor_live'),
+          outdoor_aqi: sum('outdoor_aqi'),
+          indoor_live: sum('indoor_live'),
+          indoor_aqi: sum('indoor_aqi'),
+        },
       })
       map.addLayer({
         id: 'device-clusters',
@@ -224,10 +318,35 @@ export function PublicMap({
         source: 'devices',
         filter: ['has', 'point_count'],
         paint: {
-          'circle-color': colorExpression('worst_aqi'),
-          'circle-radius': ['step', ['get', 'point_count'], 22, 10, 27, 50, 34],
+          'circle-color': colorExpression(AVERAGE_AQI),
+          'circle-radius': BUBBLE_RADIUS,
           'circle-stroke-color': outlineColor(),
           'circle-stroke-width': 3,
+        },
+      })
+      map.addLayer({
+        id: 'cluster-aqi',
+        type: 'symbol',
+        source: 'devices',
+        filter: ['has', 'point_count'],
+        layout: {
+          'text-field': ['case', ['<', AVERAGE_AQI, 0], '--', ['to-string', AVERAGE_AQI]],
+          'text-font': MARKER_FONT,
+          'text-size': 16,
+          'text-allow-overlap': true,
+          'text-ignore-placement': true,
+        },
+        paint: { 'text-color': labelExpression(AVERAGE_AQI) },
+      })
+      map.addLayer({
+        id: 'cluster-badge',
+        type: 'circle',
+        source: 'devices',
+        filter: ['has', 'point_count'],
+        paint: {
+          'circle-radius': 10,
+          'circle-translate': BADGE_OFFSET,
+          'circle-stroke-width': 1,
         },
       })
       map.addLayer({
@@ -235,8 +354,14 @@ export function PublicMap({
         type: 'symbol',
         source: 'devices',
         filter: ['has', 'point_count'],
-        layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-size': 13 },
-        paint: { 'text-color': labelExpression('worst_aqi') },
+        layout: {
+          'text-field': ['get', 'point_count_abbreviated'],
+          'text-font': MARKER_FONT,
+          'text-size': 11,
+          'text-allow-overlap': true,
+          'text-ignore-placement': true,
+        },
+        paint: { 'text-translate': BADGE_OFFSET },
       })
       map.addLayer({
         id: 'device-privacy-area',
@@ -244,10 +369,10 @@ export function PublicMap({
         source: 'devices',
         filter: ['!', ['has', 'point_count']],
         paint: {
-          'circle-color': colorExpression('live_aqi'),
+          'circle-color': colorExpression(LIVE_AQI),
           'circle-radius': 38,
           'circle-opacity': ['case', ['==', ['get', 'status'], 'offline'], 0.08, 0.14],
-          'circle-stroke-color': colorExpression('live_aqi'),
+          'circle-stroke-color': colorExpression(LIVE_AQI),
           'circle-stroke-opacity': 0.3,
           'circle-stroke-width': 1,
         },
@@ -258,7 +383,7 @@ export function PublicMap({
         source: 'devices',
         filter: ['!', ['has', 'point_count']],
         layout: {
-          'icon-image': iconExpression('live_aqi'),
+          'icon-image': iconExpression(LIVE_AQI),
           'icon-size': 2,
           'icon-allow-overlap': true,
         },
@@ -274,43 +399,48 @@ export function PublicMap({
         filter: ['all', ['!', ['has', 'point_count']], ['>=', ['get', 'live_aqi'], 0]],
         layout: {
           'text-field': ['to-string', ['get', 'live_aqi']],
+          'text-font': MARKER_FONT,
           'text-size': 16,
           'text-allow-overlap': true,
         },
-        paint: { 'text-color': labelExpression('live_aqi') },
+        paint: { 'text-color': labelExpression(LIVE_AQI) },
       })
-      layersReady = true
-      if (devicesRef.current.length) {
-        const bounds = new LngLatBounds()
-        devicesRef.current.forEach((device) => bounds.extend([device.lon, device.lat]))
-        map.fitBounds(bounds, {
-          padding: compact ? 45 : 80,
-          maxZoom: MAX_PRIVACY_ZOOM - 1,
-          duration: 0,
-        })
-        fittedRef.current = true
-      }
+      paintOutlines(map)
+      readyRef.current = true
+      sync()
 
-      map.on('click', 'device-clusters', async (event) => {
-        const feature = map.queryRenderedFeatures(event.point, { layers: ['device-clusters'] })[0]
-        if (!feature) return
-        const zoom = await map
-          .getSource('devices')
-          .getClusterExpansionZoom(feature.properties.cluster_id)
-        map.easeTo({ center: feature.geometry.coordinates, zoom: Math.min(zoom, MAX_PRIVACY_ZOOM) })
+      map.on('click', async (event) => {
+        const [feature] = map.queryRenderedFeatures(event.point, { layers: CLICKABLE })
+        if (!feature) return close()
+        const { cluster_id: clusterId, point_count: count, id } = feature.properties
+        if (clusterId == null) {
+          const device = latest.current.devices.find((item) => item.id === id)
+          if (device) pickDevice(device)
+          return
+        }
+        try {
+          const source = map.getSource('devices')
+          const [leaves, zoom] = await Promise.all([
+            source.getClusterLeaves(clusterId, count, 0),
+            source.getClusterExpansionZoom(clusterId),
+          ])
+          shownIdRef.current = null
+          latest.current.onSelect?.(null)
+          reveal({
+            ids: leaves.map((leaf) => leaf.properties.id),
+            lngLat: feature.geometry.coordinates,
+            zoom,
+            bubble: true,
+          })
+        } catch {
+          // A refresh replaced the bubble mid-click; the next click finds it.
+        }
       })
-      map.on('click', 'device-points', (event) => {
-        const id = String(event.features?.[0]?.properties?.id ?? '')
-        const device = devicesRef.current.find((item) => item.id === id)
-        if (!device) return
-        onSelectRef.current?.(id)
-        popupRef.current?.remove()
-        popupRef.current = new Popup({ offset: 24, maxWidth: '280px' })
-          .setLngLat([device.lon, device.lat])
-          .setDOMContent(popupContent(device))
-          .addTo(map)
+      // Zooming splits or joins bubbles, so an open bubble card goes stale.
+      map.on('zoomstart', () => {
+        if (openRef.current?.bubble) show(null)
       })
-      for (const layer of ['device-clusters', 'device-points']) {
+      for (const layer of CLICKABLE) {
         map.on('mouseenter', layer, () => {
           map.getCanvas().style.cursor = 'pointer'
         })
@@ -322,7 +452,7 @@ export function PublicMap({
     // The theme lives in a class on <html>. When it flips, the tokens have new
     // values, so repaint the outlines to match.
     const themeObserver = new MutationObserver(() => {
-      if (layersReady) paintOutlines(map)
+      if (readyRef.current) paintOutlines(map)
     })
     themeObserver.observe(document.documentElement, {
       attributes: true,
@@ -331,38 +461,49 @@ export function PublicMap({
     return () => {
       themeObserver.disconnect()
       resizeObserver.disconnect()
-      popupRef.current?.remove()
       map.remove()
       mapRef.current = null
+      readyRef.current = false
+      framedRef.current = null
+      shownIdRef.current = null
     }
-  }, [compact, mapStyle])
+  }, [close, mapStyle, pickDevice, reveal, show, sync])
+
+  useEffect(sync, [sync, geojson, city, selectedId])
 
   useEffect(() => {
     const map = mapRef.current
-    if (!map?.isStyleLoaded()) return
-    map.getSource('devices')?.setData(geojson)
-    if (!fittedRef.current && devices.length) {
-      const bounds = new LngLatBounds()
-      devices.forEach((device) => bounds.extend([device.lon, device.lat]))
-      map.fitBounds(bounds, {
-        padding: compact ? 45 : 80,
-        maxZoom: MAX_PRIVACY_ZOOM - 1,
-        duration: 0,
-      })
-      fittedRef.current = true
-    }
-  }, [compact, devices, geojson])
+    if (!open || !map) return
+    const popup = new Popup({
+      anchor: 'bottom',
+      offset: 28,
+      maxWidth: 'none',
+      closeButton: false,
+      closeOnClick: false,
+      focusAfterOpen: false,
+    })
+      .setLngLat(open.lngLat)
+      .setDOMContent(cardNode)
+      .addTo(map)
+    cardNode.focus({ preventScroll: true })
+    return () => popup.remove()
+  }, [open, cardNode])
 
   useEffect(() => {
-    const map = mapRef.current
-    const selected = deviceIndex.get(selectedId)
-    if (map && selected)
-      map.flyTo({
-        center: [selected.lon, selected.lat],
-        zoom: Math.min(Math.max(map.getZoom(), 10), MAX_PRIVACY_ZOOM),
-        essential: false,
-      })
-  }, [deviceIndex, selectedId])
+    if (!open) return
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') close()
+    }
+    window.addEventListener('keydown', onKeyDown)
+    return () => window.removeEventListener('keydown', onKeyDown)
+  }, [open, close])
+
+  // A card reads the latest devices, so a refresh updates it in place.
+  const openDevices = open ? devices.filter((device) => open.ids.includes(device.id)) : []
+  const gone = open != null && openDevices.length === 0
+  useEffect(() => {
+    if (gone) close()
+  }, [gone, close])
 
   return (
     <div className={cn('relative overflow-hidden bg-muted', className)}>
@@ -374,6 +515,30 @@ export function PublicMap({
           aria-label="Map of public Open AIQ sensors"
         />
       </div>
+      {openDevices.length > 0 &&
+        createPortal(
+          openDevices.length === 1 ? (
+            <MapDeviceCard
+              device={openDevices[0]}
+              onClose={close}
+            />
+          ) : (
+            <MapBubbleCard
+              devices={openDevices}
+              onPick={pickDevice}
+              onClose={close}
+              onZoom={
+                open.zoom <= MAX_PRIVACY_ZOOM
+                  ? () => {
+                      show(null)
+                      mapRef.current.easeTo({ center: open.lngLat, zoom: open.zoom })
+                    }
+                  : undefined
+              }
+            />
+          ),
+          cardNode,
+        )}
       {state === 'loading' && (
         <div className={OVERLAY}>
           <div className={cn(OVERLAY_CARD, 'p-6')}>

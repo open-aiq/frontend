@@ -9,6 +9,34 @@ const DAY = 24 * HOUR
 
 const iso = (ms) => new Date(ms).toISOString()
 
+// City photos as the backend sends them. Peshawar has none, to show the skyline.
+const CITY_PHOTOS = {
+  Lahore: {
+    url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c8/Badshahi_Mosque_front_picture.jpg/960px-Badshahi_Mosque_front_picture.jpg',
+    source_url: 'https://commons.wikimedia.org/wiki/File:Badshahi_Mosque_front_picture.jpg',
+    author: 'Romero Maia',
+    license: 'CC BY-SA 4.0',
+    license_url: 'https://creativecommons.org/licenses/by-sa/4.0',
+    focus_y: 50,
+  },
+  Karachi: {
+    url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0b/Qaid-e-Azam_tomb%2C_Marar-e-Qaid_18.jpg/960px-Qaid-e-Azam_tomb%2C_Marar-e-Qaid_18.jpg',
+    source_url: 'https://commons.wikimedia.org/wiki/File:Qaid-e-Azam_tomb,_Marar-e-Qaid_18.jpg',
+    author: 'Ghazala Shah',
+    license: 'CC BY-SA 4.0',
+    license_url: 'https://creativecommons.org/licenses/by-sa/4.0',
+    focus_y: 36,
+  },
+  Islamabad: {
+    url: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/4/40/Faisal_Mosque%2C_Islamabad%2C_Pakistan.jpg/960px-Faisal_Mosque%2C_Islamabad%2C_Pakistan.jpg',
+    source_url: 'https://commons.wikimedia.org/wiki/File:Faisal_Mosque,_Islamabad,_Pakistan.jpg',
+    author: 'Ahmad Haq',
+    license: 'CC BY-SA 4.0',
+    license_url: 'https://creativecommons.org/licenses/by-sa/4.0',
+    focus_y: 84,
+  },
+}
+
 // One device per AQI band, plus one that hasn't reported yet. IDs are UUIDv4,
 // as the backend issues them; `key` is a readable handle for review code.
 const SEEDS = [
@@ -20,8 +48,10 @@ const SEEDS = [
     outdoor: true,
     public: true,
     location: true,
-    lat: -33.8688,
-    lon: 151.2093,
+    lat: 31.588,
+    lon: 74.3107,
+    city: 'Lahore',
+    country: 'PK',
   },
   {
     key: 'kitchen',
@@ -41,8 +71,10 @@ const SEEDS = [
     outdoor: true,
     public: true,
     location: true,
-    lat: -33.8915,
-    lon: 151.2767,
+    lat: 31.5102,
+    lon: 74.3441,
+    city: 'Lahore',
+    country: 'PK',
   },
   {
     key: 'school',
@@ -52,8 +84,10 @@ const SEEDS = [
     outdoor: true,
     public: true,
     location: true,
-    lat: -33.8523,
-    lon: 151.1802,
+    lat: 31.4697,
+    lon: 74.2728,
+    city: 'Lahore',
+    country: 'PK',
   },
   {
     key: 'workshop',
@@ -72,8 +106,10 @@ const SEEDS = [
     outdoor: true,
     public: true,
     location: true,
-    lat: -33.7969,
-    lon: 151.2878,
+    lat: 31.4622,
+    lon: 74.4086,
+    city: 'Lahore',
+    country: 'PK',
     offline: true,
   },
   {
@@ -86,6 +122,65 @@ const SEEDS = [
     location: false,
   },
 ]
+
+// Other people's monitors. They're on the public pages, never in your list.
+// The two in Karachi share a spot, and Peshawar's only one is indoors.
+const COMMUNITY = [
+  {
+    key: 'rooftop',
+    id: '5d3e8b7a-1c4f-4e92-9f60-2b7a4d8c4e44',
+    name: 'Margalla rooftop',
+    aqi: 74,
+    outdoor: true,
+    public: true,
+    location: true,
+    lat: 33.7294,
+    lon: 73.0931,
+    city: 'Islamabad',
+    country: 'PK',
+  },
+  {
+    key: 'library',
+    id: '3b0c7d52-6f0e-4d3a-9b51-0f6f2f6d1c11',
+    name: 'Library roof',
+    aqi: 58,
+    outdoor: true,
+    public: true,
+    location: true,
+    lat: 24.8607,
+    lon: 67.0011,
+    city: 'Karachi',
+    country: 'PK',
+  },
+  {
+    key: 'reading-room',
+    id: '7e1f4a9c-2b8d-4c6e-8a37-5d9b0c3e2f22',
+    name: 'Reading room',
+    aqi: 91,
+    outdoor: false,
+    public: true,
+    location: true,
+    lat: 24.8607,
+    lon: 67.0011,
+    city: 'Karachi',
+    country: 'PK',
+  },
+  {
+    key: 'studio',
+    id: '9a2d6c1b-4e7f-4b05-a6d8-1c8e7f5a3b33',
+    name: 'Studio',
+    aqi: 41,
+    outdoor: false,
+    public: true,
+    location: true,
+    lat: 34.0151,
+    lon: 71.5249,
+    city: 'Peshawar',
+    country: 'PK',
+  },
+]
+
+const ALL = [...SEEDS, ...COMMUNITY]
 
 // pm25ForAqi roughly inverts the US EPA breakpoints, close enough for review.
 function pm25ForAqi(aqi) {
@@ -103,9 +198,9 @@ export const DEVICE_IDS = Object.fromEntries(SEEDS.map((seed) => [seed.key, seed
 // An ID no device has, for the not-found states.
 export const MISSING_DEVICE_ID = 'f5d8c9b4-5cfb-4910-85da-9c870dfb651f'
 
-export function makeDevices() {
+export function makeDevices(seeds = SEEDS) {
   const created = Date.now() - 90 * DAY
-  return SEEDS.map((seed, index) => ({
+  return seeds.map((seed, index) => ({
     id: seed.id,
     device_id: `dev_${seed.id.replaceAll('-', '')}`,
     name: seed.name,
@@ -120,11 +215,15 @@ export function makeDevices() {
 }
 
 export function isKnownDevice(id) {
-  return SEEDS.some((seed) => seed.id === id)
+  return ALL.some((seed) => seed.id === id)
+}
+
+export function isCommunityDevice(id) {
+  return COMMUNITY.some((seed) => seed.id === id)
 }
 
 export function hasReadings(id) {
-  return SEEDS.find((seed) => seed.id === id)?.aqi != null
+  return ALL.find((seed) => seed.id === id)?.aqi != null
 }
 
 // How long an offline review monitor has been quiet.
@@ -146,7 +245,7 @@ function seedMetrics(seed) {
 }
 
 export function makeCurrent(id, { offline = false } = {}) {
-  const seed = SEEDS.find((item) => item.id === id)
+  const seed = ALL.find((item) => item.id === id)
   if (!seed || seed.aqi == null) return null
   const isOffline = offline || seed.offline
   // Silent for over an hour, the backend has nothing to average: it answers
@@ -179,7 +278,7 @@ const TIMELINES = {
 // makeHistory returns a gentle wave around the device's AQI, with a short gap
 // so the chart's missing-data rendering is visible.
 export function makeHistory(id, timeline) {
-  const seed = SEEDS.find((item) => item.id === id)
+  const seed = ALL.find((item) => item.id === id)
   const config = TIMELINES[timeline] ?? TIMELINES.daily
   if (!seed || seed.aqi == null) return []
   const end = Math.floor(Date.now() / config.step) * config.step
@@ -209,14 +308,14 @@ export function makeHistory(id, timeline) {
 }
 
 export function makePublicDevice(id) {
-  const device = makeDevices().find((item) => item.id === id && item.is_public)
+  const device = makeDevices(ALL).find((item) => item.id === id && item.is_public)
   if (!device) return null
   const { name, is_outdoor, is_public, created_at, updated_at } = device
   return { id, name, is_outdoor, is_public, created_at, updated_at }
 }
 
 export function makeMapDevices({ offline = false } = {}) {
-  return SEEDS.filter((seed) => seed.public && seed.location && seed.aqi != null).map((seed) => {
+  return ALL.filter((seed) => seed.public && seed.location && seed.aqi != null).map((seed) => {
     // The map endpoint keeps a monitor's last complete reading, so an offline
     // one still has real numbers here, unlike its zeroed current reading.
     const isOffline = offline || seed.offline
@@ -226,6 +325,9 @@ export function makeMapDevices({ offline = false } = {}) {
       name: seed.name,
       lat: seed.lat,
       lon: seed.lon,
+      city: seed.city,
+      country: seed.country,
+      city_photo: CITY_PHOTOS[seed.city],
       is_outdoor: seed.outdoor,
       status: isOffline ? 'offline' : 'online',
       aqi: last.aqi,
