@@ -315,8 +315,7 @@ function GeneralSettings({ device, onSaved }) {
               <div>
                 <Label htmlFor="device-location-public">Share exact location</Label>
                 <p className="text-sm text-muted-foreground">
-                  Shows the exact spot your monitor last reported on the community map. Anyone can
-                  download it.
+                  Shows your monitor’s exact spot on the community map. Anyone can download it.
                 </p>
               </div>
               <Switch
@@ -354,8 +353,8 @@ function GeneralSettings({ device, onSaved }) {
             </div>
             <DialogTitle>Share this monitor’s exact location?</DialogTitle>
             <DialogDescription>
-              The exact spot {device.name} last reported shows on the community map for anyone to
-              see.
+              The exact spot of {device.name} shows on the community map for anyone to see. Its
+              address stays private.
             </DialogDescription>
           </DialogHeader>
 
