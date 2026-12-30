@@ -262,10 +262,10 @@ export function makeCurrent(id, { offline = false } = {}) {
   }
 }
 
-// seedLocation matches the backend's airquality.Location: fixes come from the
-// mobile app, with the time they were taken.
+// seedLocation matches the backend's airquality.Location: the newest entry of
+// the location log, with who sent it and the time it was taken.
 function seedLocation(seed) {
-  return { lat: seed.lat, lon: seed.lon, provider: 'mobile', timestamp: iso(Date.now() - 2 * DAY) }
+  return { lat: seed.lat, lon: seed.lon, provider: 'app', timestamp: iso(Date.now() - 2 * DAY) }
 }
 
 const TIMELINES = {
