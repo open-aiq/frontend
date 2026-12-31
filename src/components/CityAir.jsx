@@ -39,7 +39,7 @@ const VIEWS = [
 function ViewSwitch({ view, onChange }) {
   return (
     <div
-      className="flex h-10 rounded-full bg-muted p-1"
+      className="flex h-10 rounded-full bg-muted p-1 max-[359px]:w-full pointer-coarse:h-12"
       role="group"
       aria-label="Show as"
     >
@@ -50,7 +50,7 @@ function ViewSwitch({ view, onChange }) {
           aria-pressed={view === value}
           onClick={() => onChange(value)}
           className={cn(
-            'inline-flex items-center gap-1.5 rounded-full px-3 text-sm text-muted-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
+            'inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 text-sm text-muted-foreground transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none',
             view === value && 'bg-primary font-medium text-primary-foreground shadow-soft',
           )}
         >
@@ -86,14 +86,14 @@ function CityReading({ city, loading }) {
           />
         )}
       </AqiTile>
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid grid-cols-2 gap-2 min-[360px]:gap-3">
         {[
           { icon: TemperatureIcon, label: 'Temperature', value: summary?.temperature, unit: '°C' },
           { icon: Pm25Icon, label: 'PM2.5', value: summary?.pm2_5, unit: 'µg/m³' },
         ].map(({ value, ...stat }) => (
           <div
             key={stat.label}
-            className="rounded-tile border p-3"
+            className="rounded-tile border px-1 py-3 min-[360px]:px-3"
           >
             <Stat
               {...stat}
@@ -122,7 +122,7 @@ export function CityAir({ map, className }) {
 
   return (
     <section
-      className={cn('min-w-0 p-4 surface-raised', className)}
+      className={cn('min-w-0 p-3 surface-raised sm:p-4', className)}
       aria-label="Air in your city"
     >
       <header className="mb-3 flex min-h-12 items-center">
@@ -170,7 +170,10 @@ export function CityAir({ map, className }) {
           />
         )}
         <Link
-          className={cn(buttonVariants({ variant: 'secondary' }), 'h-10 rounded-full px-4')}
+          className={cn(
+            buttonVariants({ variant: 'secondary' }),
+            'h-10 rounded-full px-4 max-[359px]:w-full pointer-coarse:h-12',
+          )}
           to={city ? `/map?city=${encodeURIComponent(city.key)}` : '/map'}
         >
           See full map <ArrowRight />

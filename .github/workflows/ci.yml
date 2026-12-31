@@ -37,6 +37,7 @@ jobs:
       - run: make ci:readme
       - run: make ci:workflows
       - run: make ci:test
+      - run: make ci:browser
       - run: make ci:build
 
   # After each merge into main, ping the docs site. Its code-push handler

@@ -80,6 +80,32 @@
   }
 }
 
+/* Landing cards: grow on hover, and turn edge-on while their dialog is open. */
+@utility flip-card {
+  transition: scale var(--aiq-duration-lift) var(--aiq-ease);
+  /* Touch screens keep :hover after a tap, so only a real pointer grows it. */
+  @media (hover: hover) {
+    &:hover {
+      z-index: 1;
+      scale: 1.06;
+    }
+  }
+  &[data-flipped='away'] {
+    opacity: 0;
+    transform: perspective(1400px) rotateY(calc(90deg * var(--flip-turn, 1)));
+    transition:
+      transform 0.5s ease-in,
+      scale 0.5s ease-in,
+      opacity 0s 0.5s;
+  }
+  /* Turning back takes as long as turning away. */
+  &[data-flipped='back'] {
+    transition:
+      transform 0.5s ease-out,
+      scale 0.5s ease-out;
+  }
+}
+
 /* At most two faint corner glows: one camel, one sage. */
 @utility surface-glow {
   background-image:
@@ -127,6 +153,39 @@
   }
 }
 
+/* The dialog half of the flip: it turns in from edge-on, where the card is.
+   These are transitions, not keyframes, so closing part-way carries on from
+   wherever the dialog has got to. They replace the dialog's own fade and zoom. */
+[data-slot='dialog-content'].flip-dialog {
+  animation: none;
+  transition:
+    transform 0.9s var(--aiq-ease) 0.45s,
+    opacity 0.9s var(--aiq-ease) 0.45s;
+}
+
+[data-slot='dialog-content'].flip-dialog:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+  transform: perspective(1400px) translate(var(--flip-x, 0), var(--flip-y, 0))
+    rotateY(calc(-90deg * var(--flip-turn, 1))) scale(0.8);
+}
+
+/* --aiq-ease played backwards. */
+[data-slot='dialog-content'].flip-dialog[data-ending-style] {
+  transition:
+    transform 0.9s cubic-bezier(0.64, 0, 0.78, 0.39),
+    opacity 0.9s cubic-bezier(0.64, 0, 0.78, 0.39);
+}
+
+/* The dimmed background fades for as long as the dialog moves. */
+[data-slot='dialog-overlay'].flip-overlay {
+  animation: none;
+  transition: opacity 0.9s ease-in-out;
+}
+
+[data-slot='dialog-overlay'].flip-overlay:is([data-starting-style], [data-ending-style]) {
+  opacity: 0;
+}
+
 .maplibregl-map {
   font: inherit;
 }
@@ -162,8 +221,12 @@
     animation: none !important;
     transition: none !important;
   }
-  .surface-lift:hover {
+  .surface-lift:hover,
+  .flip-card:hover,
+  .flip-card[data-flipped='away'] {
+    opacity: 1;
     transform: none;
+    scale: none;
   }
 }
 
