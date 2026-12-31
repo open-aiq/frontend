@@ -12,6 +12,10 @@
   "rules": {
     "react/rules-of-hooks": "error",
     "no-undef": "error",
-    "react/only-export-components": "off"
+    "react/only-export-components": "off",
+    // React Compiler rules. The app doesn't use the compiler.
+    "react/immutability": "off",
+    "react/refs": "off",
+    "react/set-state-in-effect": "off"
   }
 }
