@@ -353,8 +353,7 @@ function GeneralSettings({ device, onSaved }) {
             </div>
             <DialogTitle>Share this monitor’s exact location?</DialogTitle>
             <DialogDescription>
-              The exact spot of {device.name} shows on the community map for anyone to see. Its
-              address stays private.
+              The exact spot of {device.name} shows on the community map for anyone to see.
             </DialogDescription>
           </DialogHeader>
 

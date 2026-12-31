@@ -17,6 +17,11 @@ import {
   makeHistory,
   makeMapDevices,
   makePublicDevice,
+  makeAdmins,
+  makeLocations,
+  makeLogFilters,
+  makeLogs,
+  makeUsers,
 } from './fixtures.js'
 import { getScenario } from './scenario.js'
 
@@ -121,6 +126,178 @@ function history(id, timeline) {
   return makeHistory(id, timeline)
 }
 
+// The admin panel's calls, over one user (Sam) who owns the mock monitors.
+let users = makeUsers()
+let admins = makeAdmins()
+let userDevices = makeDevices()
+
+const problem = (status, type, title, detail) =>
+  apiErrorFromBody(status, { type, title, status, detail })
+
+function asAdmin(produce) {
+  return respond(() => {
+    if (scenario === 'not-admin') {
+      throw problem(
+        403,
+        PROBLEM.adminOnly,
+        'Admin access required',
+        'This action is only available to Open AIQ admins.',
+      )
+    }
+    return produce()
+  })
+}
+
+function findUser(userId) {
+  const user = users.find((item) => item.id === userId)
+  if (!user) throw problem(404, PROBLEM.notFound, 'Resource not found', 'User not found.')
+  return user
+}
+
+function changeUser(userId, patch) {
+  Object.assign(findUser(userId), patch)
+  return { ...findUser(userId) }
+}
+
+function findUserDevice(userId, id) {
+  const device = findUser(userId).monitor_count > 0 && userDevices.find((item) => item.id === id)
+  if (!device) throw deviceNotFound()
+  return device
+}
+
+function adminApi() {
+  return {
+    getAdminMe: () => asAdmin(() => ({ user_id: 'user_review' })),
+    adminListUsers: ({ query, status, limit, offset }) =>
+      asAdmin(() => {
+        const needle = query.toLowerCase()
+        const found =
+          scenario === 'empty'
+            ? []
+            : users.filter(
+                (user) =>
+                  (!status || user.suspended === (status === 'suspended')) &&
+                  `${user.first_name} ${user.last_name} ${user.email}`
+                    .toLowerCase()
+                    .includes(needle),
+              )
+        return { users: found.slice(offset, offset + limit), total: found.length }
+      }),
+    adminListAllDevices: ({ query, visibility, limit, offset }) =>
+      asAdmin(() => {
+        const needle = query.toLowerCase()
+        const { id, email, first_name, last_name } = users.find((user) => user.monitor_count > 0)
+        const all = userDevices.map((device, index) => ({
+          ...device,
+          // The last one is from before accounts existed.
+          owner: index === userDevices.length - 1 ? null : { id, email, first_name, last_name },
+        }))
+        const found =
+          scenario === 'empty'
+            ? []
+            : all.filter(
+                (device) =>
+                  (!visibility || device.is_public === (visibility === 'public')) &&
+                  `${device.name} ${device.device_id}`.toLowerCase().includes(needle),
+              )
+        return { devices: found.slice(offset, offset + limit), total: found.length }
+      }),
+    adminGetUser: (userId) => asAdmin(() => ({ ...findUser(userId) })),
+    adminUpdateUser: (userId, patch) => asAdmin(() => changeUser(userId, patch)),
+    adminDeleteUser: (userId) =>
+      asAdmin(() => {
+        findUser(userId)
+        users = users.filter((user) => user.id !== userId)
+        return null
+      }),
+    adminSuspendUser: (userId) => asAdmin(() => changeUser(userId, { suspended: true })),
+    adminUnsuspendUser: (userId) => asAdmin(() => changeUser(userId, { suspended: false })),
+    adminListDevices: (userId) =>
+      asAdmin(() => (findUser(userId).monitor_count > 0 ? [...userDevices] : [])),
+    adminUpdateDevice: (userId, id, patch) =>
+      asAdmin(() => {
+        checkName(patch.name)
+        const updated = {
+          ...findUserDevice(userId, id),
+          ...patch,
+          updated_at: new Date().toISOString(),
+        }
+        userDevices = userDevices.map((device) => (device.id === id ? updated : device))
+        return updated
+      }),
+    adminDeleteDevice: (userId, id) =>
+      asAdmin(() => {
+        findUserDevice(userId, id)
+        userDevices = userDevices.filter((device) => device.id !== id)
+        return null
+      }),
+    adminDeviceCurrent: (userId, id) =>
+      asAdmin(() => {
+        findUserDevice(userId, id)
+        if (scenario === 'no-data' || !hasReadings(id)) throw noReadings()
+        // The backend leaves the location to adminDeviceLocations.
+        return { ...makeCurrent(id, { offline: scenario === 'offline' }), location: undefined }
+      }),
+    adminDeviceHistorical: (userId, id, timeline) =>
+      asAdmin(() => {
+        findUserDevice(userId, id)
+        return scenario === 'no-data' ? [] : makeHistory(id, timeline)
+      }),
+    adminDeviceLocations: (userId, id) =>
+      asAdmin(() => {
+        findUserDevice(userId, id)
+        return scenario === 'no-data' ? [] : makeLocations(id)
+      }),
+    adminDeviceLogFilters: (userId, id) =>
+      asAdmin(() => {
+        findUserDevice(userId, id)
+        return scenario === 'no-data' ? { levels: [], tags: [] } : makeLogFilters()
+      }),
+    adminDeviceLogs: (userId, id, page) =>
+      asAdmin(() => {
+        findUserDevice(userId, id)
+        return scenario === 'no-data' ? { logs: [], next: null } : makeLogs(page)
+      }),
+    adminListAdmins: () => asAdmin(() => [...admins]),
+    adminInviteAdmin: (email) =>
+      asAdmin(() => {
+        const address = email.toLowerCase()
+        if (admins.some((admin) => admin.email === address)) {
+          throw problem(
+            409,
+            PROBLEM.conflict,
+            'Conflict',
+            'This person is already an admin or has an open invitation.',
+          )
+        }
+        const invited = {
+          id: crypto.randomUUID(),
+          email: address,
+          user_id: null,
+          invited_by: 'riley@example.com',
+          joined_at: null,
+          created_at: new Date().toISOString(),
+        }
+        admins = [...admins, invited]
+        return invited
+      }),
+    adminRemoveAdmin: (id) =>
+      asAdmin(() => {
+        const others = admins.filter((admin) => admin.id !== id)
+        if (!others.some((admin) => admin.joined_at)) {
+          throw problem(
+            409,
+            PROBLEM.conflict,
+            'Conflict',
+            'The last admin can’t be removed. Invite another one first, and have them sign in.',
+          )
+        }
+        admins = others
+        return null
+      }),
+  }
+}
+
 export function useApi() {
   return useMemo(
     () => ({
@@ -141,6 +318,7 @@ export function useApi() {
           devices = devices.filter((device) => device.id !== id)
           return null
         }),
+      ...adminApi(),
       deleteAccount: () =>
         respond(() => {
           devices = []

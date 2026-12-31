@@ -8,6 +8,7 @@ export const SCENARIOS = [
   { value: 'no-data', label: 'No readings yet' },
   { value: 'error', label: 'Server error' },
   { value: 'loading', label: 'Always loading' },
+  { value: 'not-admin', label: 'Not an admin' },
   { value: 'signed-out', label: 'Signed out' },
 ]
 

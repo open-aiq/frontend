@@ -17,7 +17,7 @@ function deviceFlags(device) {
   return [
     device.is_public
       ? { icon: PublicIcon, label: 'Public', description: 'Readings are shared publicly' }
-      : { icon: PrivateIcon, label: 'Private', description: 'Readings are visible only to you' },
+      : { icon: PrivateIcon, label: 'Private', description: 'Readings aren’t shown publicly' },
     device.is_outdoor
       ? { icon: OutdoorIcon, label: 'Outdoor', description: 'Sensor is installed outdoors' }
       : { icon: IndoorIcon, label: 'Indoor', description: 'Sensor is installed indoors' },
