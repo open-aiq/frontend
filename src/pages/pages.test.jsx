@@ -373,6 +373,12 @@ describe('admin pages', () => {
     expect(await screen.findByRole('button', { name: 'Restore account' }, wait)).toBeTruthy()
   })
 
+  it('sends a test notification', async () => {
+    show(USER_PATH, '/app/admin/users/user_sam', AdminUserPage)
+    fireEvent.click(await screen.findByRole('button', { name: 'Send test notification' }, wait))
+    expect(await screen.findByText('Sent to 1 phone.', {}, wait)).toBeTruthy()
+  })
+
   it('explains why the last admin stays', async () => {
     show('/app/admin/admins', '/app/admin/admins', AdminAdminsPage)
     fireEvent.click(await screen.findByRole('button', { name: 'Remove riley@example.com' }, wait))

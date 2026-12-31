@@ -212,6 +212,12 @@ function adminApi() {
       }),
     adminSuspendUser: (userId) => asAdmin(() => changeUser(userId, { suspended: true })),
     adminUnsuspendUser: (userId) => asAdmin(() => changeUser(userId, { suspended: false })),
+    // Only people with a monitor have the app here.
+    adminTestNotification: (userId) =>
+      asAdmin(() => {
+        const installs = findUser(userId).monitor_count > 0 ? 1 : 0
+        return { enabled: true, installs, accepted: installs }
+      }),
     adminListDevices: (userId) =>
       asAdmin(() => (findUser(userId).monitor_count > 0 ? [...userDevices] : [])),
     adminUpdateDevice: (userId, id, patch) =>
