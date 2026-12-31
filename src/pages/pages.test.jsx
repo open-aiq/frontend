@@ -60,7 +60,7 @@ afterEach(cleanup)
 const garden = DEVICE_IDS.garden
 
 const PAGES = [
-  ['landing', '/', '/', LandingPage, 'See the air our community breathes.'],
+  ['landing', '/', '/', LandingPage, 'See the air we breathe as a community.'],
   ['map', '/map', '/map', PublicMapPage, 'Community air map'],
   ['public device', '/devices/:id', `/devices/${garden}`, PublicDevicePage, 'Back garden'],
   ['dashboard', '/app', '/app', Dashboard, 'Back garden'],
@@ -131,6 +131,43 @@ describe('public map overlay', () => {
   it('says nobody shares a sensor yet when there are none', () => {
     render(<PublicMap devices={[]} />)
     expect(screen.getByText('No shared sensors here yet')).toBeTruthy()
+  })
+})
+
+describe('cards on the landing page', () => {
+  it('opens a card to explain each point', async () => {
+    render(
+      <MemoryRouter>
+        <LandingPage />
+      </MemoryRouter>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Data control' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Data control' })
+    expect(dialog.textContent).toContain('Every new sensor starts private.')
+    expect(dialog.textContent).toContain('A city’s average comes from its outdoor sensors')
+
+    // Closing turns the card back
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(document.querySelector('[data-flipped="away"]')).toBeNull()
+    })
+  })
+})
+
+describe('email on the landing page', () => {
+  it('opens a card with the address and a link to the email app', async () => {
+    render(
+      <MemoryRouter>
+        <LandingPage />
+      </MemoryRouter>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'hello.zeesh@gmail.com' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Say hello' })
+    expect(dialog.textContent).toContain('hello.zeesh@gmail.com')
+    expect(screen.getByText('Open email app').getAttribute('href')).toBe(
+      'mailto:hello.zeesh@gmail.com',
+    )
   })
 })
 

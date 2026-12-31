@@ -8,7 +8,9 @@ import { DOCUMENTATION_URL, ORGANIZATION_URL } from '@/config'
 import { appPath } from '@/lib/paths'
 import { cn } from '@/lib/utils'
 
-export function PublicHeader({ overlay = false }) {
+// PublicHeader tops every public page. `controlClassName` adds classes to each
+// link and button in it, so one page can resize them without changing the rest.
+export function PublicHeader({ overlay = false, controlClassName }) {
   const { pathname } = useLocation()
   const onMapPage = pathname === '/map'
 
@@ -22,7 +24,7 @@ export function PublicHeader({ overlay = false }) {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Link
           to="/"
-          className="flex items-center gap-2 font-semibold tracking-tight"
+          className={cn('flex items-center gap-2 font-semibold tracking-tight', controlClassName)}
         >
           <span className="grid size-9 place-items-center rounded-full bg-secondary text-secondary-foreground">
             <Wind className="size-5" />
@@ -34,7 +36,7 @@ export function PublicHeader({ overlay = false }) {
           aria-label="Public navigation"
         >
           <a
-            className={cn(buttonVariants({ variant: 'ghost' }), 'max-sm:hidden')}
+            className={cn(buttonVariants({ variant: 'ghost' }), 'max-sm:hidden', controlClassName)}
             href={DOCUMENTATION_URL}
             target="_blank"
             rel="noreferrer"
@@ -43,7 +45,7 @@ export function PublicHeader({ overlay = false }) {
             <BookOpen /> Docs
           </a>
           <a
-            className={cn(buttonVariants({ variant: 'ghost' }), 'max-sm:hidden')}
+            className={cn(buttonVariants({ variant: 'ghost' }), 'max-sm:hidden', controlClassName)}
             href={ORGANIZATION_URL}
             target="_blank"
             rel="noreferrer"
@@ -51,10 +53,10 @@ export function PublicHeader({ overlay = false }) {
           >
             <GitHubIcon /> View code
           </a>
-          <ThemeToggle />
+          <ThemeToggle className={controlClassName} />
           {onMapPage ? (
             <a
-              className={buttonVariants({ variant: 'default' })}
+              className={cn(buttonVariants({ variant: 'default' }), controlClassName)}
               href={appPath('/app')}
               target="_blank"
               rel="noreferrer"
@@ -63,7 +65,10 @@ export function PublicHeader({ overlay = false }) {
             </a>
           ) : (
             <Link
-              className={buttonVariants({ variant: overlay ? 'secondary' : 'default' })}
+              className={cn(
+                buttonVariants({ variant: overlay ? 'secondary' : 'default' }),
+                controlClassName,
+              )}
               to="/app"
             >
               Dashboard

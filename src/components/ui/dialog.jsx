@@ -54,10 +54,17 @@ function DialogOverlay({ className, ...props }) {
   )
 }
 
-function DialogContent({ className, children, showCloseButton = true, ...props }) {
+function DialogContent({
+  className,
+  overlayClassName,
+  closeClassName,
+  children,
+  showCloseButton = true,
+  ...props
+}) {
   return (
     <DialogPortal>
-      <DialogOverlay />
+      <DialogOverlay className={overlayClassName} />
       <DialogPrimitive.Popup
         data-slot="dialog-content"
         className={cn(
@@ -73,7 +80,7 @@ function DialogContent({ className, children, showCloseButton = true, ...props }
             render={
               <Button
                 variant="ghost"
-                className="absolute top-2 right-2"
+                className={cn('absolute top-2 right-2', closeClassName)}
                 size="icon-sm"
               />
             }

@@ -1,129 +1,194 @@
-import { ArrowRight, BookOpen, Database, Map, RadioTower, Share2 } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { ArrowRight, BookOpen, Database, ToggleRight } from 'lucide-react'
 
 import { CityAir } from '@/components/CityAir'
+import { DeveloperIllustration } from '@/components/DeveloperIllustration'
+import { EmailDialog } from '@/components/EmailDialog'
 import { PublicHeader } from '@/components/PublicHeader'
 import { GitHubIcon } from '@/components/GitHubIcon'
 import { MonitorIllustration } from '@/components/MonitorIllustration'
+import { OpenPartCard } from '@/components/OpenPartCard'
+import { OpenSourceIcon } from '@/components/OpenSourceIcon'
 import { buttonVariants } from '@/components/ui/button'
-import { DOCUMENTATION_URL, ORGANIZATION_URL } from '@/config'
+import { CONTACT_EMAIL, DOCUMENTATION_URL, ORGANIZATION_URL } from '@/config'
 import { usePublicMapDevices } from '@/hooks/usePublicMapDevices'
+import { cn } from '@/lib/utils'
 
-const STEPS = [
+const OPEN_PARTS = [
   {
-    icon: RadioTower,
-    title: 'Sense',
-    text: 'Open hardware measures particles, temperature and humidity.',
+    icon: (
+      <MonitorIllustration
+        className="w-20"
+        animated={false}
+      />
+    ),
+    title: 'Deploy sensor',
+    points: [
+      {
+        text: 'Buy a ready-made sensor.',
+        detail: (
+          <>
+            Rather not build one? Email{' '}
+            <a
+              className="text-foreground underline underline-offset-3"
+              href={`mailto:${CONTACT_EMAIL}`}
+            >
+              {CONTACT_EMAIL}
+            </a>{' '}
+            to ask about a ready-made sensor.
+          </>
+        ),
+      },
+      {
+        text: 'Or build your own.',
+        detail:
+          'The board files, parts lists and firmware are all published. The sensor pairs an ESP32-S3 board with a PMS5003 for particles and an SHT30 for temperature and humidity. Solder the parts, flash it once over USB, then pair it from the mobile app. The app isn’t in the stores yet, so for now you build that from source too.',
+      },
+    ],
   },
-  { icon: Database, title: 'Connect', text: 'Readings travel securely to the Open AIQ backend.' },
   {
-    icon: Share2,
-    title: 'Open data',
-    text: 'You choose which readings and locations to share.',
+    icon: (
+      <Database
+        className="size-16"
+        strokeWidth={1.5}
+      />
+    ),
+    title: 'Share data',
+    points: [
+      {
+        text: 'Anyone can see the data you make public.',
+        detail:
+          'Once a sensor is public, anyone can open its page and see its readings, with no sign-in. It joins the community map only if you share its exact location too, which is a separate setting.',
+      },
+      {
+        text: 'Researchers can get its history.',
+        detail:
+          'Past readings from a public sensor are open as well. Its page shows them as a chart, and the public API returns them as data for research, with no sign-in. There’s no download button yet.',
+      },
+    ],
   },
   {
-    icon: Map,
-    title: 'See together',
-    text: 'Neighbours see the same picture of the air they share.',
+    icon: <OpenSourceIcon className="size-16" />,
+    title: 'Contribute',
+    lead: 'Everything is open source so that you can:',
+    points: [
+      {
+        text: 'Improve the code.',
+        detail:
+          'The hardware, firmware, backend, dashboard, app and docs each have their own repository on GitHub. Fix a bug, add a feature or improve a guide, then open a pull request. The contributing guide in the docs covers the setup for each one.',
+      },
+      {
+        text: 'Review it and keep oversight.',
+        detail:
+          'You can read exactly how the air is measured, and how readings are sent, stored and shown. So you can check the numbers, question a decision or report a problem, instead of taking the system on trust.',
+      },
+      {
+        text: 'Host it yourself.',
+        detail:
+          'Run the backend, its PostgreSQL database and the dashboard on your own server, and the readings stay with you. Sign-in uses Clerk, so you’ll need your own Clerk account. The contributing guide shows how to build and run each part.',
+      },
+    ],
+  },
+  {
+    icon: (
+      <ToggleRight
+        className="size-16"
+        strokeWidth={1.5}
+      />
+    ),
+    title: 'Data control',
+    points: [
+      {
+        text: 'Keep your data private, or make it public.',
+        detail:
+          'Every new sensor starts private. You can make its readings public, and switch back whenever you like. Sharing the exact location is a separate choice, and a sensor’s address never shows on public pages. Going private stops future sharing, but it can’t recall copies other people already have.',
+      },
+      {
+        text: 'Mark each sensor as indoor or outdoor.',
+        detail:
+          'The label tells people which air a reading describes. A city’s average comes from its outdoor sensors, because a kitchen isn’t the city’s air. You can change the label at any time in the sensor’s settings.',
+      },
+    ],
   },
 ]
+
+const STACK_BUTTON = 'h-14 px-6 text-base font-semibold'
 
 export function LandingPage() {
   const map = usePublicMapDevices()
   return (
     <div className="min-h-screen bg-background">
-      <PublicHeader />
+      <PublicHeader controlClassName="pointer-coarse:h-10 pointer-coarse:min-w-10" />
       <main>
         <section className="relative overflow-hidden border-b surface-glow">
-          <div className="relative mx-auto grid max-w-7xl gap-10 px-4 py-16 sm:px-6 md:py-24 lg:grid-cols-[.85fr_1.15fr] lg:items-center lg:px-8">
+          <div className="relative mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:gap-10 sm:px-6 sm:py-16 md:py-24 lg:grid-cols-[.75fr_1.25fr] lg:items-center lg:px-8">
             <div>
-              <p className="mb-4 eyebrow">Open-source air quality network</p>
-              <h1 className="max-w-xl text-5xl leading-[1] font-semibold tracking-[-.04em] sm:text-6xl">
-                See the air our community breathes.
+              <h1 className="text-5xl leading-[1] font-semibold tracking-[-.04em] sm:text-7xl lg:text-6xl xl:text-7xl">
+                See the air we breathe as a community.
               </h1>
-              <p className="mt-6 max-w-lg text-lg leading-8 text-muted-foreground">
-                Open AIQ connects community-built sensors to a live, shared view of the air around
-                us. Every step, from device to data, is open for you to see.
-              </p>
-              <div className="mt-8 flex flex-wrap gap-3">
-                <Link
-                  className={buttonVariants({ size: 'lg' })}
-                  to="/map"
-                >
-                  Explore the live map <ArrowRight />
-                </Link>
-                <Link
-                  className={buttonVariants({ size: 'lg', variant: 'outline' })}
-                  to="/app"
-                >
-                  Open your dashboard
-                </Link>
-              </div>
             </div>
             <CityAir map={map} />
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-          <p className="eyebrow">From sensor to street</p>
-          <h2 className="mt-2 text-3xl font-semibold tracking-tight">
-            Air-quality data you can inspect and improve
+        <section className="mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-20 lg:px-8">
+          <h2 className="text-4xl leading-none font-semibold tracking-[-.04em] sm:text-6xl xl:text-7xl">
+            End-To-End
+            <br />
+            Open Source
           </h2>
-          <div className="mt-10 grid gap-4 md:grid-cols-4">
-            {STEPS.map(({ icon: Icon, title, text }, index) => (
-              <article
-                key={title}
-                className="relative p-6 surface-raised surface-lift"
-              >
-                <span className="text-xs text-muted-foreground">0{index + 1}</span>
-                <span className="mt-6 grid size-10 place-items-center rounded-full bg-secondary text-secondary-foreground">
-                  <Icon className="size-5" />
-                </span>
-                <h3 className="mt-4 font-semibold">{title}</h3>
-                <p className="mt-2 text-sm leading-6 text-muted-foreground">{text}</p>
-              </article>
+          <div className="mt-8 grid gap-4 sm:mt-10 md:grid-cols-2">
+            {OPEN_PARTS.map((part) => (
+              <OpenPartCard
+                key={part.title}
+                {...part}
+              />
             ))}
           </div>
         </section>
 
-        <section className="mx-auto max-w-7xl px-4 py-20 sm:px-6 lg:px-8">
-          <div className="px-6 py-12 surface-raised surface-glow sm:px-10 lg:flex lg:items-center lg:justify-between">
-            <div className="flex items-center gap-6">
-              <MonitorIllustration className="w-28 shrink-0 max-sm:hidden" />
-              <div>
-                <h2 className="text-3xl font-semibold">Built in the open, for the air we share</h2>
-                <p className="mt-3 max-w-2xl text-muted-foreground">
-                  Build a sensor, host the stack yourself, improve the software or share a station.
-                  Every layer of Open AIQ is open, and I’d love your help.
-                </p>
-              </div>
-            </div>
-            <div className="mt-8 flex flex-col gap-3 lg:mt-0 lg:ml-8">
+        <section className="mx-auto max-w-7xl px-4 pb-12 sm:px-6 sm:py-20 lg:px-8">
+          <div className="px-6 py-8 sm:py-12 surface-raised surface-glow sm:px-10 lg:grid lg:grid-cols-2 lg:items-center lg:gap-8">
+            <h2 className="text-4xl leading-none lg:justify-self-center font-semibold tracking-[-.04em] sm:text-6xl xl:text-7xl">
+              <span className="block">Get involved</span>{' '}
+              <span className="flex items-end gap-2 sm:gap-4">
+                as a
+                <DeveloperIllustration className="-mt-2 -mb-1 w-32 shrink-0 sm:-mt-3 sm:-mb-5 sm:w-64 xl:w-72" />
+              </span>{' '}
+              <span className="relative flex items-center gap-3 sm:gap-5">
+                contributor
+                <ArrowRight
+                  className="size-9 shrink-0 text-primary max-lg:rotate-90 sm:size-14"
+                  aria-hidden="true"
+                />
+              </span>
+            </h2>
+            <div className="mt-8 flex flex-col gap-3 lg:mt-0 lg:w-80 lg:justify-self-center">
+              <EmailDialog className={STACK_BUTTON} />
               <a
-                className={buttonVariants({ variant: 'outline' })}
+                className={cn(buttonVariants({ size: 'lg', variant: 'outline' }), STACK_BUTTON)}
                 href={DOCUMENTATION_URL}
                 target="_blank"
                 rel="noreferrer"
                 title="Read the Open AIQ documentation"
               >
-                <BookOpen />
-                Documentation
+                <BookOpen className="size-5" />
+                Read Docs
               </a>
               <a
-                className={buttonVariants({ variant: 'outline' })}
+                className={cn(buttonVariants({ size: 'lg', variant: 'outline' }), STACK_BUTTON)}
                 href={ORGANIZATION_URL}
                 target="_blank"
                 rel="noreferrer"
                 title="See the code on GitHub"
               >
-                <GitHubIcon />
-                View code on GitHub
+                <GitHubIcon className="size-5" />
+                View Code
               </a>
             </div>
           </div>
         </section>
       </main>
-      <footer className="border-t py-8 text-center text-sm text-muted-foreground">
+      <footer className="border-t px-4 py-8 text-center text-balance text-sm text-muted-foreground">
         Open AIQ · Open hardware, open software, community data
       </footer>
     </div>
