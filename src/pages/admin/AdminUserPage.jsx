@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { useRequest } from '@/hooks/useRequest'
 import { useApi } from '@/lib/api'
+import { deliveryResult } from '@/lib/delivery'
 import { formatDate, shortAgo } from '@/lib/format'
 
 import { UserBadges } from './AdminUsersPage'
@@ -68,6 +69,7 @@ export function AdminUserPage() {
               onSaved={user.setData}
             />
             <AccountCard user={user.data} />
+            <NotificationsCard userId={user.data.id} />
           </>
         )}
         {current?.slug === 'devices' && <MonitorsCard userId={userId} />}
@@ -166,6 +168,42 @@ function AccountCard({ user }) {
           ['Monitors', user.monitor_count],
         ]}
       />
+    </SectionCard>
+  )
+}
+
+function NotificationsCard({ userId }) {
+  const { adminTestNotification } = useApi()
+  const [result, setResult] = useState({})
+  const { busy, error, run } = useAction()
+
+  function handleSend() {
+    setResult({})
+    return run(
+      async () => setResult(deliveryResult(await adminTestNotification(userId))),
+      'Couldn’t send the notification. Give it another try in a moment.',
+    )
+  }
+
+  return (
+    <SectionCard
+      title="Notifications"
+      description="Send a test to every phone this account uses. It says nothing changed."
+    >
+      <Button
+        variant="outline"
+        onClick={handleSend}
+        disabled={busy}
+      >
+        <Spinner when={busy} /> Send test notification
+      </Button>
+      <p
+        role="status"
+        className="mt-3 text-sm text-muted-foreground empty:hidden"
+      >
+        {result.sent}
+      </p>
+      <ErrorText className="mt-3">{error || result.error}</ErrorText>
     </SectionCard>
   )
 }

@@ -67,6 +67,8 @@ function adminApi(send) {
     adminDeleteUser: async (userId) => send(ADMIN.user(userId), 'DELETE'),
     adminSuspendUser: async (userId) => (await send(ADMIN.suspend(userId), 'POST')).data,
     adminUnsuspendUser: async (userId) => (await send(ADMIN.unsuspend(userId), 'POST')).data,
+    adminTestNotification: async (userId) =>
+      (await send(ADMIN.testNotification(userId), 'POST')).data,
     adminListDevices: async (userId) => (await send(ADMIN.devices(userId))).data ?? [],
     adminUpdateDevice: async (userId, id, patch) =>
       (await send(ADMIN.device(userId, id), 'PATCH', patch)).data,
