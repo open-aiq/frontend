@@ -337,3 +337,114 @@ export function makeMapDevices({ offline = false } = {}) {
     }
   })
 }
+
+// makeUsers returns the accounts on the admin pages. Sam owns the mock
+// monitors; the rest show the other states.
+export function makeUsers() {
+  const user = (id, first, last, extra = {}) => ({
+    id: `user_${id}`,
+    email: `${id}@example.com`,
+    first_name: first,
+    last_name: last,
+    image_url: '',
+    suspended: false,
+    is_admin: false,
+    monitor_count: 0,
+    created_at: iso(Date.now() - 60 * DAY),
+    last_active_at: iso(Date.now() - 3 * HOUR),
+    ...extra,
+  })
+  return [
+    user('sam', 'Sam', 'Lee', { monitor_count: SEEDS.length }),
+    user('review', 'Riley', 'Review', { email: 'riley@example.com', is_admin: true }),
+    user('noor', 'Noor', 'Khan', { suspended: true, last_active_at: iso(Date.now() - 9 * DAY) }),
+    user('nameless', '', '', { last_active_at: null }),
+  ]
+}
+
+export function makeAdmins() {
+  return [
+    {
+      id: '0d3f6a52-8c1e-4f7b-9a64-2e5b7c9d1f01',
+      email: 'riley@example.com',
+      user_id: 'user_review',
+      invited_by: null,
+      joined_at: iso(Date.now() - 30 * DAY),
+      created_at: iso(Date.now() - 30 * DAY),
+    },
+    {
+      id: '0d3f6a52-8c1e-4f7b-9a64-2e5b7c9d1f02',
+      email: 'alex@example.com',
+      user_id: null,
+      invited_by: 'riley@example.com',
+      joined_at: null,
+      created_at: iso(Date.now() - DAY),
+    },
+  ]
+}
+
+// makeLocations is a monitor's location log, newest first: set by address,
+// sent by the monitor, then only coordinates.
+export function makeLocations(id) {
+  const seed = ALL.find((item) => item.id === id)
+  if (seed?.lat == null) return []
+  const entry = (number, days, source, address, shift) => ({
+    id: number,
+    lat: Number((seed.lat + shift).toFixed(4)),
+    lon: Number((seed.lon + shift).toFixed(4)),
+    address,
+    source,
+    taken_at: iso(Date.now() - days * DAY),
+    created_at: iso(Date.now() - days * DAY),
+  })
+  return [
+    entry(3, 2, 'app', '1 Example Street', 0),
+    entry(2, 20, 'monitor', '22 Sample Road', 0.01),
+    entry(1, 80, 'app', null, 0.02),
+  ]
+}
+
+const LOG_LINES = [
+  ['info', 'boot', 'started, reset reason: power on'],
+  ['warn', 'wifi', 'reconnect failed: timeout'],
+  ['info', 'wifi', 'connected'],
+  ['error', 'sensor', 'read failed: checksum mismatch'],
+]
+
+// makeLogFilters returns the levels in LOG_LINES, least severe first, and the
+// tags from A to Z.
+export function makeLogFilters() {
+  return {
+    levels: ['debug', 'info', 'warn', 'error'].filter((level) =>
+      LOG_LINES.some(([used]) => used === level),
+    ),
+    tags: [...new Set(LOG_LINES.map(([, tag]) => tag))].sort(),
+  }
+}
+
+// makeLogs returns one page of 20 out of 50 log entries, newest first. `only`
+// keeps one level and `tag` one tag.
+export function makeLogs({ only = '', tag: onlyTag = '', before = 51 } = {}) {
+  const all = Array.from({ length: before - 1 }, (_, index) => before - 1 - index).filter((id) => {
+    const [level, tag] = LOG_LINES[id % LOG_LINES.length]
+    return (!only || level === only) && (!onlyTag || tag === onlyTag)
+  })
+  const ids = all.slice(0, 20)
+  return {
+    logs: ids.map((id) => {
+      const [level, tag, message] = LOG_LINES[id % LOG_LINES.length]
+      const at = iso(Date.now() - (51 - id) * HOUR)
+      return {
+        id,
+        level,
+        tag,
+        message,
+        uptime_ms: id * 1000,
+        boot_count: 3,
+        device_ts: at,
+        created_at: at,
+      }
+    }),
+    next: all.length > ids.length ? ids.at(-1) : null,
+  }
+}

@@ -1,13 +1,18 @@
 // Smoke tests: each page renders with the review mocks (src/review/) and gets
 // past its loading state without throwing. The map itself needs WebGL, so
 // MapLibre is stubbed; everything around it is real.
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { PublicMap } from '@/components/PublicMap'
 import { DEVICE_IDS } from '@/review/fixtures'
 import { AccountPage } from './AccountPage'
+import { AdminAdminsPage } from './admin/AdminAdminsPage'
+import { AdminDevicePage } from './admin/AdminDevicePage'
+import { AdminDevicesPage } from './admin/AdminDevicesPage'
+import { AdminUserPage } from './admin/AdminUserPage'
+import { AdminUsersPage } from './admin/AdminUsersPage'
 import { Dashboard } from './Dashboard'
 import { DevicePage } from './DevicePage'
 import { DeviceSettingsPage } from './DeviceSettingsPage'
@@ -68,6 +73,30 @@ const PAGES = [
     DeviceSettingsPage,
     'Back garden',
   ],
+  ['admin users', '/app/admin', '/app/admin', AdminUsersPage, 'Sam Lee'],
+  [
+    'admin user',
+    '/app/admin/users/:userId/:section?',
+    '/app/admin/users/user_sam/devices',
+    AdminUserPage,
+    'Firmware 0.6.2',
+  ],
+  [
+    'admin device',
+    '/app/admin/users/:userId/devices/:id/:section?',
+    `/app/admin/users/user_sam/devices/${garden}/logs`,
+    AdminDevicePage,
+    'reconnect failed: timeout',
+  ],
+  ['admin devices', '/app/admin/devices', '/app/admin/devices', AdminDevicesPage, 'Back garden'],
+  [
+    'admin device locations',
+    '/app/admin/users/:userId/devices/:id/:section?',
+    `/app/admin/users/user_sam/devices/${garden}/locations`,
+    AdminDevicePage,
+    '1 Example Street',
+  ],
+  ['admin admins', '/app/admin/admins', '/app/admin/admins', AdminAdminsPage, 'alex@example.com'],
   ['version', '/version', '/version', VersionPage, 'v0.0.0-review'],
   ['not found', '*', '/nowhere', NotFoundPage, /not found|couldn’t find/i],
 ]
@@ -122,5 +151,200 @@ describe('city air on the landing page', () => {
     expect(screen.getByText('See full map').getAttribute('href')).toBe('/map?city=Lahore%2CPK')
     fireEvent.click(screen.getByRole('button', { name: 'Map' }))
     expect(screen.getByRole('region', { name: 'Map of public Open AIQ sensors' })).toBeTruthy()
+  })
+})
+
+describe('admin pages', () => {
+  const show = (path, url, Page) =>
+    render(
+      <MemoryRouter initialEntries={[url]}>
+        <Routes>
+          <Route
+            path={path}
+            element={<Page />}
+          />
+          <Route
+            path="*"
+            element={<p>elsewhere</p>}
+          />
+        </Routes>
+      </MemoryRouter>,
+    )
+  const wait = { timeout: 3000 }
+  const USER_PATH = '/app/admin/users/:userId/:section?'
+  const DEVICE_PATH = '/app/admin/users/:userId/devices/:id/:section?'
+
+  it('lets sharing be turned off but not on', async () => {
+    show(
+      DEVICE_PATH,
+      `/app/admin/users/user_sam/devices/${DEVICE_IDS.kitchen}/settings`,
+      AdminDevicePage,
+    )
+    await screen.findByText('Only the owner can turn sharing on.', {}, wait)
+    expect(screen.queryByRole('button', { name: 'Edit sharing' })).toBeNull()
+    cleanup()
+    show(DEVICE_PATH, `/app/admin/users/user_sam/devices/${garden}/settings`, AdminDevicePage)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit sharing' }, wait))
+    const on = screen.getByRole('switch', { name: 'Public monitor' })
+    expect(on.getAttribute('aria-disabled')).not.toBe('true')
+  })
+
+  it('edits a monitor in a dialog, and keeps it when cancelled', async () => {
+    show(DEVICE_PATH, `/app/admin/users/user_sam/devices/${garden}/settings`, AdminDevicePage)
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit details' }, wait))
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Shed' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), wait)
+    expect(screen.queryByText('Shed')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Edit details' }))
+    expect(screen.getByLabelText('Name').value).toBe('Back garden')
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Shed' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save changes' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull(), wait)
+    expect(screen.getAllByText('Shed').length).toBeGreaterThan(0)
+  })
+
+  it('shows the way back in the breadcrumb', async () => {
+    show(DEVICE_PATH, `/app/admin/users/user_sam/devices/${garden}/logs`, AdminDevicePage)
+    const trail = await screen.findByRole('navigation', { name: 'Breadcrumb' }, wait)
+    await waitFor(() => expect(trail.textContent).toContain('Sam Lee'), wait)
+    expect(trail.querySelector('[aria-current="page"]').textContent).toBe('Logs')
+    expect([...trail.querySelectorAll('a')].map((a) => a.getAttribute('href'))).toEqual([
+      '/app/admin',
+      '/app/admin/users/user_sam',
+      '/app/admin/users/user_sam/devices',
+      `/app/admin/users/user_sam/devices/${garden}`,
+    ])
+  })
+
+  it('shows one menu at a time', async () => {
+    const links = () =>
+      [...screen.getByRole('navigation', { name: 'Admin sections' }).querySelectorAll('a')].map(
+        (a) => a.textContent,
+      )
+    show('/app/admin', '/app/admin', AdminUsersPage)
+    expect(links()).toEqual(['Users', 'Monitors', 'Admins'])
+    cleanup()
+    show(USER_PATH, '/app/admin/users/user_sam', AdminUserPage)
+    expect(links()).toEqual(['Profile', 'Monitors', 'Account access'])
+    cleanup()
+    show(DEVICE_PATH, `/app/admin/users/user_sam/devices/${garden}`, AdminDevicePage)
+    expect(links()).toEqual(['Readings', 'History', 'Locations', 'Logs', 'Settings'])
+  })
+
+  it('filters logs by the levels the monitor has, older pages included', async () => {
+    show(DEVICE_PATH, `/app/admin/users/user_sam/devices/${garden}/logs`, AdminDevicePage)
+    await screen.findAllByText('started, reset reason: power on', {}, wait)
+    // The mock monitor never logs at debug, so that isn't offered.
+    const filter = await screen.findByRole('group', { name: 'Level' }, wait)
+    expect([...filter.querySelectorAll('button')].map((button) => button.textContent)).toEqual([
+      'All',
+      'Info',
+      'Warn',
+      'Error',
+    ])
+
+    fireEvent.click(screen.getByRole('button', { name: 'Info' }))
+    await screen.findAllByText('connected', {}, wait)
+    const count = screen.getAllByText('connected').length
+    expect(screen.queryByText('reconnect failed: timeout')).toBeNull()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Load older logs' }))
+    await waitFor(
+      () => expect(screen.getAllByText('connected').length).toBeGreaterThan(count),
+      wait,
+    )
+    expect(screen.queryByText('reconnect failed: timeout')).toBeNull()
+  })
+
+  it('narrows logs by tag as well as level', async () => {
+    show(DEVICE_PATH, `/app/admin/users/user_sam/devices/${garden}/logs`, AdminDevicePage)
+    fireEvent.click(await screen.findByRole('combobox', { name: 'Tag' }, wait))
+    const options = await screen.findAllByRole('option', {}, wait)
+    expect(options.map((option) => option.textContent)).toEqual([
+      'All tags',
+      'boot',
+      'sensor',
+      'wifi',
+    ])
+    const wifi = options.at(-1)
+    fireEvent.pointerDown(wifi)
+    fireEvent.mouseUp(wifi)
+    fireEvent.click(wifi)
+    await waitFor(
+      () => expect(screen.queryByText('read failed: checksum mismatch')).toBeNull(),
+      wait,
+    )
+    await screen.findAllByText('reconnect failed: timeout', {}, wait)
+    expect(screen.getAllByText('connected').length).toBeGreaterThan(0)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Error', hidden: true }))
+    expect(await screen.findByText('No logs match that', {}, wait)).toBeTruthy()
+  })
+
+  it('filters users by status', async () => {
+    show('/app/admin', '/app/admin', AdminUsersPage)
+    await screen.findByText('Sam Lee', {}, wait)
+    fireEvent.click(screen.getByRole('button', { name: 'Suspended' }))
+    expect(await screen.findByText('Noor Khan', {}, wait)).toBeTruthy()
+    expect(screen.queryByText('Sam Lee')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Active' }))
+    expect(await screen.findByText('Sam Lee', {}, wait)).toBeTruthy()
+    expect(screen.queryByText('Noor Khan')).toBeNull()
+  })
+
+  it('filters admins by status', async () => {
+    show('/app/admin/admins', '/app/admin/admins', AdminAdminsPage)
+    await screen.findByText('riley@example.com', {}, wait)
+    fireEvent.click(screen.getByRole('button', { name: 'Invited' }))
+    expect(screen.queryByText('riley@example.com')).toBeNull()
+    expect(screen.getByText('alex@example.com')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Admins' }))
+    expect(screen.queryByText('alex@example.com')).toBeNull()
+  })
+
+  it('links a monitor to its owner, unless it has none', async () => {
+    show('/app/admin/devices', '/app/admin/devices', AdminDevicesPage)
+    const name = await screen.findByText('Kitchen', {}, wait)
+    expect(name.closest('a').getAttribute('href')).toBe(
+      `/app/admin/users/user_sam/devices/${DEVICE_IDS.kitchen}`,
+    )
+    expect(screen.getByText(/^No owner/).closest('a')).toBeNull()
+  })
+
+  it('invites an admin in a dialog', async () => {
+    show('/app/admin/admins', '/app/admin/admins', AdminAdminsPage)
+    fireEvent.click(await screen.findByRole('button', { name: 'Invite an admin' }, wait))
+    fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'new@example.com' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Invite' }))
+    expect(await screen.findByText('new@example.com', {}, wait)).toBeTruthy()
+  })
+
+  it('offers no way to suspend or delete an admin', async () => {
+    show(USER_PATH, '/app/admin/users/user_review/access', AdminUserPage)
+    await screen.findByText(/Remove their admin access first/, {}, wait)
+    expect(screen.queryByRole('button', { name: 'Suspend account' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Delete account' })).toBeNull()
+  })
+
+  it('suspends after asking', async () => {
+    show(USER_PATH, '/app/admin/users/user_sam/access', AdminUserPage)
+    fireEvent.click(await screen.findByRole('button', { name: 'Suspend account' }, wait))
+    expect(screen.getByText('Suspend Sam Lee?')).toBeTruthy()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Suspend account' }).at(-1))
+    expect(await screen.findByRole('button', { name: 'Restore account' }, wait)).toBeTruthy()
+  })
+
+  it('explains why the last admin stays', async () => {
+    show('/app/admin/admins', '/app/admin/admins', AdminAdminsPage)
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove riley@example.com' }, wait))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove admin' }))
+    await waitFor(() => expect(screen.getByText(/last admin can’t be removed/)).toBeTruthy(), wait)
+  })
+
+  it('says so when the user is gone', async () => {
+    show(USER_PATH, '/app/admin/users/user_gone', AdminUserPage)
+    expect(await screen.findByText('Couldn’t find this user', {}, wait)).toBeTruthy()
   })
 })
