@@ -34,6 +34,7 @@ describe('endpoints', () => {
     expect(ADMIN.user('../x')).toBe('/admin/users/..%2Fx')
     expect(ADMIN.suspend('u')).toBe('/admin/users/u/suspend')
     expect(ADMIN.unsuspend('u')).toBe('/admin/users/u/unsuspend')
+    expect(ADMIN.testNotification('u')).toBe('/admin/users/u/test-notification')
     expect(ADMIN.devices('u')).toBe('/admin/users/u/devices')
     expect(ADMIN.device('u', 'a')).toBe('/admin/users/u/devices/a')
     expect(ADMIN.deviceCurrent('u', 'a')).toBe('/admin/users/u/devices/a/current')

@@ -49,6 +49,8 @@ export const ADMIN = Object.freeze({
   // POST to block or allow sign-in.
   suspend: (userId) => `${adminUser(userId)}/suspend`,
   unsuspend: (userId) => `${adminUser(userId)}/unsuspend`,
+  // POST to send a test push to a user's phones.
+  testNotification: (userId) => `${adminUser(userId)}/test-notification`,
   // GET a user's monitors. PATCH or DELETE one by ID.
   devices: (userId) => `${adminUser(userId)}/devices`,
   device: adminDevice,
