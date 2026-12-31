@@ -7,18 +7,21 @@ import tailwindcss from '@tailwindcss/vite'
 // the real pages render with fixture data. These aliases exist only in that
 // mode, so production builds never include src/review/.
 const reviewAliases = [
-  { find: /^@\/lib\/api$/, replacement: path.resolve(__dirname, './src/review/api.js') },
-  { find: /^@clerk\/react$/, replacement: path.resolve(__dirname, './src/review/clerk.jsx') },
+  { find: /^@\/lib\/api$/, replacement: path.resolve(import.meta.dirname, './src/review/api.js') },
+  {
+    find: /^@clerk\/react$/,
+    replacement: path.resolve(import.meta.dirname, './src/review/clerk.jsx'),
+  },
 ]
-const srcAlias = { find: '@', replacement: path.resolve(__dirname, './src') }
+const srcAlias = { find: '@', replacement: path.resolve(import.meta.dirname, './src') }
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => ({
   plugins: [react(), tailwindcss()],
   build: {
-    // MapLibre's prebuilt renderer contains one indivisible module just over
+    // MapLibre's prebuilt renderer is one indivisible module of about 1 MB, over
     // Vite's 500 kB default. It is lazy-loaded and isolated below.
-    chunkSizeWarningLimit: 600,
+    chunkSizeWarningLimit: 1024,
     rolldownOptions: {
       output: {
         // Keep route and vendor chunks below Vite's warning threshold. MapLibre
