@@ -207,8 +207,16 @@ function ClimateGroup({ current, loading = false, className }) {
 // Below `md` everything stacks in that order. Pass `device` on owner pages,
 // `placement` on public ones, and `loading` while the reading loads. A monitor
 // that's been quiet for over an hour sends zeros with `sample_count: 0`; that
-// shows as a quiet note above the facts instead of a row of zeros.
-export function MonitorReadings({ current, device, placement, loading = false, className }) {
+// shows as a quiet note above the facts instead of a row of zeros, naming the
+// monitor as `subject`.
+export function MonitorReadings({
+  current,
+  device,
+  placement,
+  subject = placement ? 'This sensor' : 'Your monitor',
+  loading = false,
+  className,
+}) {
   if (loading) {
     return (
       <div
@@ -252,8 +260,8 @@ export function MonitorReadings({ current, device, placement, loading = false, c
           title="No readings in the last hour"
           className="py-10"
         >
-          {placement ? 'This sensor' : 'Your monitor'} {lastCheckedIn(current?.last_seen)}. Once
-          it’s back online, its readings show up here.
+          {subject} {lastCheckedIn(current?.last_seen)}. Once it’s back online, its readings show up
+          here.
         </EmptyState>
         <DeviceFacts
           current={current}

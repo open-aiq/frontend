@@ -2,7 +2,7 @@ import { useCallback, useState } from 'react'
 
 import { HistoryChart } from '@/components/HistoryChart'
 import { EmptyState, ErrorState } from '@/components/states'
-import { Button } from '@/components/ui/button'
+import { Toggles } from '@/components/Toggles'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useRequest } from '@/hooks/useRequest'
@@ -84,7 +84,7 @@ export function HistoryPanel({ load, controls = true }) {
             title="Nothing recorded in this range yet"
           >
             {controls
-              ? 'Try a shorter range, or check back once your monitor has been online a while.'
+              ? 'Try a shorter range, or check back once the monitor has been online a while.'
               : 'Check back once this sensor has been online a while.'}
           </EmptyState>
         )}
@@ -98,28 +98,5 @@ export function HistoryPanel({ load, controls = true }) {
         )}
       </CardContent>
     </Card>
-  )
-}
-
-// Toggles is a row of buttons where one is chosen, like a segmented control.
-function Toggles({ label, options, value, onChange }) {
-  return (
-    <div
-      role="group"
-      aria-label={label}
-      className="flex gap-1"
-    >
-      {options.map((option) => (
-        <Button
-          key={option.value}
-          size="sm"
-          variant={value === option.value ? 'secondary' : 'ghost'}
-          aria-pressed={value === option.value}
-          onClick={() => onChange(option.value)}
-        >
-          {option.label}
-        </Button>
-      ))}
-    </div>
   )
 }

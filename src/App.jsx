@@ -9,6 +9,29 @@ import { Toaster } from '@/components/ui/sonner'
 const AccountPage = lazy(() =>
   import('@/pages/AccountPage').then(({ AccountPage }) => ({ default: AccountPage })),
 )
+const AdminUsersPage = lazy(() =>
+  import('@/pages/admin/AdminUsersPage').then(({ AdminUsersPage }) => ({
+    default: AdminUsersPage,
+  })),
+)
+const AdminAdminsPage = lazy(() =>
+  import('@/pages/admin/AdminAdminsPage').then(({ AdminAdminsPage }) => ({
+    default: AdminAdminsPage,
+  })),
+)
+const AdminDevicesPage = lazy(() =>
+  import('@/pages/admin/AdminDevicesPage').then(({ AdminDevicesPage }) => ({
+    default: AdminDevicesPage,
+  })),
+)
+const AdminUserPage = lazy(() =>
+  import('@/pages/admin/AdminUserPage').then(({ AdminUserPage }) => ({ default: AdminUserPage })),
+)
+const AdminDevicePage = lazy(() =>
+  import('@/pages/admin/AdminDevicePage').then(({ AdminDevicePage }) => ({
+    default: AdminDevicePage,
+  })),
+)
 const Dashboard = lazy(() =>
   import('@/pages/Dashboard').then(({ Dashboard }) => ({ default: Dashboard })),
 )
@@ -174,6 +197,46 @@ export default function App() {
               element={
                 <Private>
                   <DeviceSettingsPage />
+                </Private>
+              }
+            />
+            <Route
+              path="/app/admin"
+              element={
+                <Private>
+                  <AdminUsersPage />
+                </Private>
+              }
+            />
+            <Route
+              path="/app/admin/devices"
+              element={
+                <Private>
+                  <AdminDevicesPage />
+                </Private>
+              }
+            />
+            <Route
+              path="/app/admin/admins"
+              element={
+                <Private>
+                  <AdminAdminsPage />
+                </Private>
+              }
+            />
+            <Route
+              path="/app/admin/users/:userId/:section?"
+              element={
+                <Private>
+                  <AdminUserPage />
+                </Private>
+              }
+            />
+            <Route
+              path="/app/admin/users/:userId/devices/:id/:section?"
+              element={
+                <Private>
+                  <AdminDevicePage />
                 </Private>
               }
             />

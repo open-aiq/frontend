@@ -1,7 +1,7 @@
 import { useAuth } from '@clerk/react'
 import { useMemo } from 'react'
 
-import { PRIVATE, PUBLIC } from './endpoints.js'
+import { ADMIN, PRIVATE, PUBLIC } from './endpoints.js'
 
 // Set per build in .env.production; there's no local-backend fallback.
 const BASE_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/+$/, '')
@@ -50,6 +50,44 @@ async function request(path, options = {}, getToken) {
   return res.json()
 }
 
+// adminApi is the admin panel's calls. `send(path, method, body)` makes one.
+function adminApi(send) {
+  return {
+    getAdminMe: async () => (await send(ADMIN.me)).data,
+    adminListUsers: async (search) => {
+      const { data, total } = await send(ADMIN.users(search))
+      return { users: data ?? [], total }
+    },
+    adminListAllDevices: async (search) => {
+      const { data, total } = await send(ADMIN.allDevices(search))
+      return { devices: data ?? [], total }
+    },
+    adminGetUser: async (userId) => (await send(ADMIN.user(userId))).data,
+    adminUpdateUser: async (userId, patch) => (await send(ADMIN.user(userId), 'PATCH', patch)).data,
+    adminDeleteUser: async (userId) => send(ADMIN.user(userId), 'DELETE'),
+    adminSuspendUser: async (userId) => (await send(ADMIN.suspend(userId), 'POST')).data,
+    adminUnsuspendUser: async (userId) => (await send(ADMIN.unsuspend(userId), 'POST')).data,
+    adminListDevices: async (userId) => (await send(ADMIN.devices(userId))).data ?? [],
+    adminUpdateDevice: async (userId, id, patch) =>
+      (await send(ADMIN.device(userId, id), 'PATCH', patch)).data,
+    adminDeleteDevice: async (userId, id) => send(ADMIN.device(userId, id), 'DELETE'),
+    adminDeviceCurrent: async (userId, id) => (await send(ADMIN.deviceCurrent(userId, id))).data,
+    adminDeviceHistorical: async (userId, id, timeline) =>
+      (await send(ADMIN.deviceHistorical(userId, id, timeline))).data ?? [],
+    adminDeviceLocations: async (userId, id) =>
+      (await send(ADMIN.deviceLocations(userId, id))).data ?? [],
+    adminDeviceLogFilters: async (userId, id) =>
+      (await send(ADMIN.deviceLogFilters(userId, id))).data,
+    adminDeviceLogs: async (userId, id, page) => {
+      const { data, next_before } = await send(ADMIN.deviceLogs(userId, id, page))
+      return { logs: data ?? [], next: next_before }
+    },
+    adminListAdmins: async () => (await send(ADMIN.admins)).data ?? [],
+    adminInviteAdmin: async (email) => (await send(ADMIN.admins, 'POST', { email })).data,
+    adminRemoveAdmin: async (id) => send(ADMIN.admin(id), 'DELETE'),
+  }
+}
+
 export function useApi() {
   const { getToken } = useAuth()
   return useMemo(
@@ -70,6 +108,9 @@ export function useApi() {
       // Deletes every monitor you own (with its readings, logs and updates),
       // then your sign-in. Answers 204 No Content.
       deleteAccount: async () => request(PRIVATE.account, { method: 'DELETE' }, getToken),
+      ...adminApi((path, method = 'GET', body) =>
+        request(path, { method, body: body && JSON.stringify(body) }, getToken),
+      ),
     }),
     [getToken],
   )

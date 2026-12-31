@@ -7,6 +7,7 @@ import {
   FlaskConical,
   LogOut,
   Map as MapIcon,
+  ShieldCheck,
   UserRound,
 } from 'lucide-react'
 import { useTheme } from 'next-themes'
@@ -32,6 +33,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import { useIsAdmin } from '@/hooks/useIsAdmin'
 import { DOCUMENTATION_URL, ORGANIZATION_URL, PROTOTYPE_URL } from '@/config'
 import { appPath } from '@/lib/paths'
 import { cn } from '@/lib/utils'
@@ -57,6 +59,7 @@ export function AccountMenu() {
 function SignedInMenu() {
   const { user } = useUser()
   const { signOut } = useClerk()
+  const isAdmin = useIsAdmin()
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [signingOut, setSigningOut] = useState(false)
 
@@ -112,6 +115,11 @@ function SignedInMenu() {
           <DropdownMenuItem render={<Link to="/app/account" />}>
             <UserRound /> Manage account
           </DropdownMenuItem>
+          {isAdmin && (
+            <DropdownMenuItem render={<Link to="/app/admin" />}>
+              <ShieldCheck /> Admin
+            </DropdownMenuItem>
+          )}
           <MenuLink href={DOCUMENTATION_URL}>
             <BookOpen /> Docs
           </MenuLink>

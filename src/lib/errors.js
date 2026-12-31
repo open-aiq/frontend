@@ -10,6 +10,10 @@ const DOCS_BASE = 'https://docs.air-iq.net/reference/errors/#'
 export const PROBLEM = Object.freeze({
   // 404: Resource not found (the backend's generic not-found problem).
   notFound: `${DOCS_BASE}not-found`,
+  // 403: the page is for admins.
+  adminOnly: `${DOCS_BASE}admin-required`,
+  // 409: the change clashes with how things are, such as the last admin.
+  conflict: `${DOCS_BASE}conflict`,
   // 404: the device exists but hasn't reported a reading yet.
   noReadings: `${DOCS_BASE}no-readings`,
   // 422: a path, query or body field failed validation.
@@ -35,13 +39,19 @@ export function errorKind(err) {
   return 'unavailable'
 }
 
+// isAdminOnly says whether a request was refused for lack of admin access.
+export function isAdminOnly(err) {
+  return err?.type === PROBLEM.adminOnly
+}
+
 // errorMessage is the friendly sentence to show for a failed request. A
-// validation problem names what to fix, so its detail is kept; anything else
+// validation problem or a conflict says what to fix, so its detail is kept; anything else
 // (a server error, a dropped connection) shows `fallback` instead of the raw
 // message.
 export function errorMessage(err, fallback) {
   if (err?.type === PROBLEM.validation) {
     return err.errors?.find((item) => item.detail)?.detail ?? err.detail ?? fallback
   }
+  if (err?.type === PROBLEM.conflict) return err.detail ?? fallback
   return fallback
 }

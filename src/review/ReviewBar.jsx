@@ -20,6 +20,11 @@ const ROUTES = [
   ['/nowhere', 'Not found'],
   [`/app/devices/${DEVICE_IDS.garden}/settings`, 'Settings'],
   ['/app/account', 'Account'],
+  ['/app/admin', 'Admin: users'],
+  ['/app/admin/users/user_sam', 'Admin: user'],
+  [`/app/admin/users/user_sam/devices/${DEVICE_IDS.garden}`, 'Admin: monitor'],
+  ['/app/admin/devices', 'Admin: monitors'],
+  ['/app/admin/admins', 'Admin: admins'],
   ['/sign-in', 'Sign in'],
 ]
 
