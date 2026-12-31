@@ -6,7 +6,7 @@ NODE_PIN := $(shell cat .nvmrc)
 RELEASE_BRANCH ?= main
 RELEASE_DIR    ?= release
 
-.PHONY: help init node\:check review build prototype\:build preview lint\:check lint\:fix format\:fix format\:check readme\:check test verify ci ci\:node ci\:format ci\:lint ci\:readme ci\:test ci\:build deploy clean release
+.PHONY: help init node\:check review build prototype\:build preview lint\:check lint\:fix format\:fix format\:check readme\:check test verify ci ci\:node ci\:format ci\:lint ci\:readme ci\:workflows ci\:test ci\:build deploy clean release
 
 ## help: Show available commands
 help:
@@ -84,12 +84,13 @@ verify:
 	@$(MAKE) --no-print-directory test
 	@$(MAKE) --no-print-directory build
 
-## ci: Run every CI step, as PRs into main and make release do: ci:node, ci:format, ci:lint, ci:readme, ci:test, ci:build
+## ci: Run every CI step, as PRs into main and make release do: ci:node, ci:format, ci:lint, ci:readme, ci:workflows, ci:test, ci:build
 ci:
 	@$(MAKE) --no-print-directory ci:node
 	@$(MAKE) --no-print-directory ci:format
 	@$(MAKE) --no-print-directory ci:lint
 	@$(MAKE) --no-print-directory ci:readme
+	@$(MAKE) --no-print-directory ci:workflows
 	@$(MAKE) --no-print-directory ci:test
 	@$(MAKE) --no-print-directory ci:build
 
@@ -104,6 +105,10 @@ ci\:format:
 ## ci:lint: CI step: run Oxlint with warnings denied
 ci\:lint:
 	@$(MAKE) --no-print-directory lint:check
+
+## ci:workflows: CI step: check workflows build their JSON with jq
+ci\:workflows:
+	@bash scripts/check-workflow-json.sh
 
 ## ci:readme: CI step: check README.md is the docs-site stub
 ci\:readme:
