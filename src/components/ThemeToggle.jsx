@@ -12,7 +12,7 @@ export const THEME_MODES = [
 
 // A single icon button that steps System → Light → Dark. Used in the public
 // header; signed-in pages pick the theme from the avatar menu instead.
-export function ThemeToggle() {
+export function ThemeToggle({ className }) {
   const { theme = 'system', setTheme } = useTheme()
   const index = Math.max(
     0,
@@ -25,6 +25,7 @@ export function ThemeToggle() {
     <Button
       variant="ghost"
       size="icon"
+      className={className}
       onClick={() => setTheme(next.value)}
       title={`Theme: ${label}`}
       aria-label={`Theme: ${label}. Switch to ${next.label.toLowerCase()}`}
