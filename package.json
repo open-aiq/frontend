@@ -23,7 +23,7 @@
     "@base-ui/react": "^1.10.0",
     "@clerk/react": "^6.22.4",
     "@clerk/ui": "^1.48.0",
-    "@fontsource-variable/geist": "^5.3.1",
+    "@fontsource-variable/geist": "^6.0.2",
     "@tailwindcss/vite": "^4.3.5",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
